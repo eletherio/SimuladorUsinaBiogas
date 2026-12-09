@@ -28,7 +28,8 @@ regioes/
     dados.json          Área, geradores, lotes, vias, grade multicritério, eixo do canal etc.
     rotas_viarias.json  Rotas viárias usadas na análise de acesso
     base/               Sentinel-2 e ortofoto (zoom 12 a 16) da região
-maquete/                Modelos e texturas da maquete 3D (Three.js)
+maquete/                Maquete 3D (Three.js); com ?dm=sim usa o cenário aberto no simulador
+maquete_gerar.js        Monta a maquete 3D a partir do cenário (qualquer região)
 audio/                  Narração da apresentação guiada
 docs/generico/          Plano e registro da versão para qualquer região
 ```

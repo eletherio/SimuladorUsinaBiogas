@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* aba Documentos */
 .docs-aba { max-width: 1100px; }
-body.regiao-generica #lk-maquete, body.regiao-generica #bt-tour { display: none !important; }
+body.regiao-generica #bt-tour { display: none !important; }
 #sel-regiao { max-width: 230px; }
 .docs-autores { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; margin: 10px 0 4px; }
 .docs-autores h4 { margin: 0 0 6px; font-size: 13px; color: var(--marca); }
@@ -1249,6 +1249,7 @@ body.tour-min #tour { width: 300px; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="regiao_assistente.js"></script>
+<script src="maquete_gerar.js"></script>
 <script>
 /* valores em R$ mil: a partir de R$ 1 milhão mostra "R$ x,xx mi" (evita confundir "mil" com milhão) */
 function RSMI(v, semRs) {
@@ -1287,7 +1288,7 @@ var PACOTE_LOCAL = REGIAO_ID.indexOf("local-") === 0 && window.REGLOCAL ? REGLOC
   window.UTM_ROT = rg.utm.rotulo || ("UTM " + rg.utm.fuso + rg.utm.hemisferio);
   var sub = document.getElementById("subtitulo-regiao");
   if (sub) sub.textContent = "Simulador da memória de cálculo · " + rg.nome + " · URB2633 PUC-Rio 2026.2";
-  /* região sem textos de estudo de caso: esconde a apresentação guiada e a maquete (ainda descrevem Santa Cruz) */
+  /* região sem textos de estudo de caso: esconde a apresentação guiada (ainda descreve Santa Cruz) */
   if (rg.estudo_de_caso === false) document.body.classList.add("regiao-generica");
   return fetch(rg.arquivo("dados.json")).then(function (r) { if (!r.ok) throw new Error("dados da região (HTTP " + r.status + ")"); return r.json(); });
 }).then(function (d) {
@@ -9323,6 +9324,7 @@ window.DADOS = d;
   if (root.CHAT) root.CHAT.iniciar();
   if (root.TOUR && REGIAO.estudo_de_caso !== false) root.TOUR.iniciar();
   if (root.REGLOCAL) { root.REGLOCAL.seletor(); root.REGLOCAL.qualidade(); }
+  if (root.MAQGER) root.MAQGER.ligar();
   atualizarListaCenarios();
   abrirAba("implantacao");
 })(window);

@@ -182,7 +182,7 @@ function texColeta(id, cor) {
   var c = document.createElement("canvas"); c.width = 512; c.height = 160; var g = c.getContext("2d");
   g.clearRect(0, 0, 512, 160);
   g.fillStyle = "rgba(255,255,255,.95)"; g.font = "bold 46px system-ui, Arial"; g.fillText("COLETA ELÉTRICA", 24, 62);
-  g.font = "bold 30px system-ui, Arial"; g.fillText("Usina de Biogás · Santa Cruz", 26, 108);
+  g.font = "bold 30px system-ui, Arial"; g.fillText("Usina de Biogás · " + ((window.DM_INFO && DM_INFO.nome_curto) || "Santa Cruz"), 26, 108);
   g.beginPath(); g.arc(440, 80, 52, 0, 7); g.fillStyle = "#fff"; g.fill(); g.fillStyle = cor; g.font = "bold 48px system-ui, Arial"; g.textAlign = "center"; g.fillText(id, 440, 97);
   var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t;
 }

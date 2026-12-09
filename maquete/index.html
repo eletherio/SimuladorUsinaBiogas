@@ -171,6 +171,18 @@ canvas.graf { width: 100%; display: block; background: rgba(0,0,0,.18); border-r
 <script src="modelos.js"></script>
 <script src="dados_maquete.js"></script>
 <script>
+/* ?dm=sim: dados montados pelo simulador com o cenário aberto (maquete_gerar.js). Em Santa Cruz troca só o projeto
+   e mantém o entorno do arquivo; numa região criada no assistente troca tudo. */
+(function () {
+  if (new URLSearchParams(location.search).get("dm") !== "sim") return;
+  try {
+    var x = JSON.parse(localStorage.getItem("biogas_maquete_dm_v1") || "null"); if (!x || !x.dm) return;
+    if (x.completo) window.DM = x.dm; else Object.keys(x.dm).forEach(function (k) { window.DM[k] = x.dm[k]; });
+    window.DM_INFO = x.info || {};
+  } catch (e) { /* fica a maquete do projeto adotado */ }
+})();
+</script>
+<script>
 (function () {
 "use strict";
 var DM = window.DM;
@@ -191,6 +203,17 @@ var P = {
   vagas: 5, kw_vaga: 22, cam_bat: 180, cam_kwh_km: 1.05, cam_dc_kw: 40, cam_cap_kg: 2800,
   v_media_rota: 22, min_parada: 1.2, co2_t_por_t: 3163 / (7.26 * 365)
 };
+if (window.DM_INFO && DM_INFO.co2_t_ano && DM_INFO.total_t_d) P.co2_t_por_t = DM_INFO.co2_t_ano / (DM_INFO.total_t_d * 365);
+if (window.DM_INFO && DM_INFO.P) Object.keys(DM_INFO.P).forEach(function (k) { if (DM_INFO.P[k] != null && isFinite(DM_INFO.P[k])) P[k] = DM_INFO.P[k]; });
+var NOME_AV = (window.DM_INFO && DM_INFO.avenida) || "Av. João XXIII";
+var NOME_AV_CAP = NOME_AV.charAt(0).toUpperCase() + NOME_AV.slice(1);
+if (window.DM_INFO && DM_INFO.P) {
+  (function () {
+    var f = function (v) { return Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 }); };
+    var sm = document.querySelector("#topo .tit small"); if (sm) sm.textContent = (DM_INFO.nome || "") + " · " + f(DM_INFO.q) + " t/d · " + DM.setores.length + " caminhão(ões) elétrico(s) · CHP " + f(P.chp_kw) + " kWe + FV " + f(P.fv_kwp) + " kWp · cenário do simulador";
+    var bt = document.querySelector("[data-cam='avenida']"); if (bt) bt.textContent = NOME_AV_CAP;
+  })();
+}
 var NOMES_DIA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 var COR_SET = ["#2a78d6", "#eb6834", "#1baf7a", "#e87ba4"];
 
@@ -907,8 +930,8 @@ function entrarAvenida(c) {
   var teste = function () { return sinalAc() === "G" && faseSinal() < 57 && lacunaLivre(1, SJ, 30, 16) && lacunaLivre(-1, SJ, 30, 16) && !ZONAS.usina.ocup; };
   var tentar = function () {
     if (!teste()) { setTimeoutSim(tentar, 1); return; }
-    c.estado = "manobra"; c.txt = "Entrando na Av. João XXIII";
-    entrarNaAvenida(c.ag, ZONAS.usina, ACESSO_BOCA.slice().reverse(), dir, "coleta", { v0: 12, aoFim: function () { partirRota(c); } }, function (v) { c.estado = "avenida"; c.txt = "Na Av. João XXIII"; c.veic = v; });
+    c.estado = "manobra"; c.txt = "Entrando na " + NOME_AV;
+    entrarNaAvenida(c.ag, ZONAS.usina, ACESSO_BOCA.slice().reverse(), dir, "coleta", { v0: 12, aoFim: function () { partirRota(c); } }, function (v) { c.estado = "avenida"; c.txt = "Na " + NOME_AV; c.veic = v; });
   };
   tentar();
 }
@@ -931,7 +954,7 @@ function voltarRota(c) {
   var r = c.rota; c.kg = r.kgAlvo; c.soc = Math.max(0.08, c.soc - r.km * P.cam_kwh_km / P.cam_bat); c.kmDia += r.km; S.hoje.km += r.km;
   c.estado = "voltando"; c.txt = "Voltando com " + fmt(c.kg / 1000, 2) + " t"; c.mesh.visible = true; c.rota = null; c.prox = null;
   var dir = -c.sentido;  /* volta no sentido oposto ao da saída */
-  if (!faixaLivreInicio(dir, 1)) { c.mesh.visible = false; c.txt = "Chegando à Av. João XXIII"; setTimeoutSim(function () { voltarRota2(c, dir); }, 3); return; }
+  if (!faixaLivreInicio(dir, 1)) { c.mesh.visible = false; c.txt = "Chegando à " + NOME_AV; setTimeoutSim(function () { voltarRota2(c, dir); }, 3); return; }
   voltarRota2(c, dir);
 }
 function voltarRota2(c, dir) {
@@ -1395,7 +1418,7 @@ function efeitos(dtReal) {
   pulsos.instanceMatrix.needsUpdate = true;
   /* LEDs */
   VAGAS.forEach(function (q) { q.led.material.color.set(q.ev && q.ev.estado === "carregando" ? (Math.sin(relogioReal * 4) > 0 ? "#2ad18f" : "#178a5c") : q.ev || q.reservada ? "#f2b705" : "#1baf7a"); });
-  SLOTS.forEach(function (s, i) { var c = CAMS[i]; s.led.material.color.set(c.estado === "patio" ? (c.soc < 0.999 ? (Math.sin(relogioReal * 4) > 0 ? "#6aa9ff" : "#3a6fb5") : "#1baf7a") : "#555"); });
+  SLOTS.forEach(function (s, i) { var c = CAMS[i]; if (!c) { s.led.material.color.set("#555"); return; } s.led.material.color.set(c.estado === "patio" ? (c.soc < 0.999 ? (Math.sin(relogioReal * 4) > 0 ? "#6aa9ff" : "#3a6fb5") : "#1baf7a") : "#555"); });
   /* giroflex dos caminhões em movimento e cabo de recarga no eletroposto */
   CAMS.forEach(function (c) { var g = c.mesh.userData.giroflex; if (g) g.visible = c.estado !== "patio" && c.estado !== "rota" && Math.sin(relogioReal * 9) > 0; });
   VAGAS.forEach(function (q) {
@@ -1432,9 +1455,9 @@ var NOME_CURTO = { portaria: "Portaria e balança", adm: "Administração e labo
   ete: "Tratamento do excedente", bacia: "Bacia de contenção", res: "Reservatórios de água", cob: "Carregadores 5 × 22 kW", apoioE: "Loja de conveniência", se: "Subestação + BESS 500 kWh" };
 var R_FIX = [];
 function montarRotulos() {
-  R_FIX.push(rotulo("Usina de biogás · 10 t/d", (function () { var p = F(FU, 60, 50); return new THREE.Vector3(p[0], ALT_U + 1, p[1]); })(), { pri: 1, cor: "#2f7d61", haste0: 70 }));
+  R_FIX.push(rotulo("Usina de biogás · " + (window.DM_INFO && DM_INFO.q ? fmt(DM_INFO.q) : "10") + " t/d", (function () { var p = F(FU, 60, 50); return new THREE.Vector3(p[0], ALT_U + 1, p[1]); })(), { pri: 1, cor: "#2f7d61", haste0: 70 }));
   R_FIX.push(rotulo("Eletroposto 30 × 40 m", (function () { var p = F(FE, 15, 20); return new THREE.Vector3(p[0], ALT_E + 0.5, p[1]); })(), { pri: 1, cor: "#4a8fd8", haste0: 60 }));
-  R_FIX.push(rotulo("Av. João XXIII", (function () { var a = AV.em(SJ0 + 260); return new THREE.Vector3(a.x, 2, a.z); })(), { pri: 1, cor: "#9aa1a8" }));
+  R_FIX.push(rotulo(NOME_AV_CAP, (function () { var a = AV.em(SJ0 + 260); return new THREE.Vector3(a.x, 2, a.z); })(), { pri: 1, cor: "#9aa1a8" }));
   DM.estU.concat(DM.estE).forEach(function (e) {
     var k = chaveEst(e.nome), nome = NOME_CURTO[k]; if (!nome || !e.mesh) return;
     var anc = k === "bacia" || k === "patio" ? (function () { var c = centro(e.anel); c.y = ALT_U + 0.5; return c; })()
@@ -1533,8 +1556,8 @@ function construirPainel() {
   if (abaAtual === "resumo") {
     var autoss = H.chp + H.fv > 0 ? (H.eletro + H.frota + H.planta) / (H.chp + H.fv) : 0;
     h += "<h3>Hoje até " + hhmm(S.t) + "</h3><div class='kpis'>" +
-      kpi("Resíduo recebido", fmt(H.kg / 1000, 2), " t", H.viagens + " descargas · meta 7,3–10 t/d") +
-      kpi("Biogás produzido", fmt(H.bio), " Nm³", "≈ 45 Nm³/h (1.080 Nm³/d)") +
+      kpi("Resíduo recebido", fmt(H.kg / 1000, 2), " t", H.viagens + " descargas · meta " + (window.DM_INFO && DM_INFO.q ? fmt(DM_INFO.total_t_d, 1) + "–" + fmt(DM_INFO.q) : "7,3–10") + " t/d") +
+      kpi("Biogás produzido", fmt(H.bio), " Nm³", "≈ " + fmt(P.bio_nm3_h) + " Nm³/h (" + fmt(P.bio_nm3_h * 24) + " Nm³/d)") +
       kpi("Energia CHP", fmt(H.chp), " kWh", "agora " + fmt(S.chp) + " kW") +
       kpi("Energia solar FV", fmt(H.fv), " kWh", "agora " + fmt(S.fv) + " kW") +
       kpi("Recargas públicas", fmt(H.recargas), "", fmt(H.eletro) + " kWh · " + H.desist + " desistências") +
@@ -1576,9 +1599,10 @@ function construirPainel() {
       "<div class='leg'><span style='--c:#e6a422'>CHP</span><span style='--c:#f2d34a'>FV</span><span style='--c:#1baf7a'>Eletroposto</span><span style='--c:#2a78d6'>Frota</span><span style='--c:#b9b4a8'>Usina</span><span style='--c:#5fae7c'>Rede (±)</span></div>" +
       "<div class='kpis' style='margin-top:8px'>" + kpi("Gasômetro", fmt(S.gas * 100), " %", "CHP segue o nível; flare acima de 97 %") + kpi("BESS 500 kWh", fmt(S.bess * 100), " %", "250 kW") + "</div>";
   } else {
-    h += "<h3>O que a maquete mostra</h3><p class='nota'>Um dia típico de operação, com o relógio acelerado: coleta pelos 4 caminhões elétricos, pesagem e descarga no galpão fechado, recarga da frota no pátio, produção de biogás, gasômetro, CHP, solar nos telhados, bateria e recargas públicas no eletroposto, junto com o tráfego da Av. João XXIII.</p>" +
+    h += "<h3>O que a maquete mostra</h3><p class='nota'>Um dia típico de operação, com o relógio acelerado: coleta pelos " + DM.setores.length + " caminhões elétricos, pesagem e descarga no galpão fechado, recarga da frota no pátio, produção de biogás, gasômetro, CHP, solar nos telhados, bateria e recargas públicas no eletroposto, junto com o tráfego da " + NOME_AV + ".</p>" +
       "<h3>Dados do projeto</h3><p class='nota'>Lotes, estruturas, acesso de serviço (10 m), cabo MT, avenida, quadras residenciais e canais vêm do simulador (área adotada). As paradas da coleta são os " + DM.setores.reduce(function (a, s) { return a + s.paradas.length; }, 0) + " geradores do inventário, na ordem do circuito de cada setor.</p>" +
-      "<p class='nota'>Valores: 10 t/d de capacidade (7,3 t/d inventariadas), biogás 1.080 Nm³/d, gasômetro 400 m³, CHP 100 kWe (~94 kW médios), solar FV 720 kWp (~2.880 kWh/d), BESS 500 kWh / 250 kW, 5 carregadores AC 22 kW, 4 caminhões elétricos 3/4 com 180 kWh e 1,05 kWh/km, velocidade média em rota de 22 km/h e 1,2 min por parada.</p>" +
+      (window.DM_INFO && DM_INFO.P ? "<p class='nota'>Valores do cenário aberto no simulador" + (DM_INFO.cenario ? " (" + DM_INFO.cenario + ")" : "") + ": " + fmt(DM_INFO.q) + " t/d de capacidade (" + (DM_INFO.total_t_d || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " t/d inventariadas), biogás " + fmt(P.bio_nm3_h * 24) + " Nm³/d, gasômetro " + fmt(P.gas_m3) + " m³, CHP " + fmt(P.chp_kw) + " kWe (~" + fmt(P.chp_bruto_med) + " kW médios), solar FV " + fmt(P.fv_kwp) + " kWp (~" + fmt(P.fv_kwh_dia) + " kWh/d), " + DM.setores.length + " caminhão(ões) elétrico(s) na cena. Bateria, carregadores e caminhões usam os valores do projeto-base.</p>" :
+      "<p class='nota'>Valores: 10 t/d de capacidade (7,3 t/d inventariadas), biogás 1.080 Nm³/d, gasômetro 400 m³, CHP 100 kWe (~94 kW médios), solar FV 720 kWp (~2.880 kWh/d), BESS 500 kWh / 250 kW, 5 carregadores AC 22 kW, 4 caminhões elétricos 3/4 com 180 kWh e 1,05 kWh/km, velocidade média em rota de 22 km/h e 1,2 min por parada.</p>") +
       "<h3>Simplificações</h3><p class='nota'>O tráfego da avenida usa o modelo de seguimento IDM (o mesmo princípio dos micro-simuladores como o Vissim), com fluxos horários ilustrativos e entradas/saídas por aceitação de brecha. As chegadas ao eletroposto, a nebulosidade e as cargas de cada viagem são aleatórias. Os caminhões saem da cena pela avenida e o percurso no setor é mostrado no minimapa da aba Coleta. É uma maquete didática, não um estudo de tráfego.</p>" +
       "<h3>Comandos</h3><p class='nota'>Arraste para girar, use dois dedos ou a roda do mouse para aproximar, e botão direito (ou dois dedos) para mover. Toque numa estrutura para ver o que ela faz.</p>";
   }

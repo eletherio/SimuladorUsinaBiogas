@@ -243,7 +243,8 @@
         residencial: { type: "FeatureCollection", features: residFeat }, rotas_python: vazio() },
       grade: grade, pesos: JSON.parse(JSON.stringify(PESOS)), nomes_criterios: nomes, cenarios_pesos: JSON.parse(JSON.stringify(CEN_PESOS)),
       ref: { q_proj: +e.q_proj || Math.max(1, Math.round(total * 1.2)), total_t_d: total },
-      eixo_canal: eixo, cessao: [], cessao_info: null
+      eixo_canal: eixo, cessao: [], cessao_info: null,
+      rios_linhas: rios.map(function (r) { return { nome: r.nome || "", faixa: r.faixa, linha: r.linha }; }), avenida_nome: e.viaNome || ""
     };
 
     var L_ = e.locais || {}, alt = e.alterados || {}, v = function (k, pad) { return L_[k] == null || L_[k] === "" ? pad : +L_[k]; };
@@ -606,7 +607,7 @@
       A.vias.forEach(function (v) {
         var pl = L.polyline(v.linha, { color: "#8f8f8f", weight: naVia ? 6 : 2, opacity: naVia ? 0.75 : 0.5, bubblingMouseEvents: false, interactive: naVia })
           .bindTooltip((v.nome || "sem nome") + " · " + (ROT_VIA[v.tipo] || v.tipo));
-        if (naVia) pl.on("click", function () { E.via = v.linha.map(function (p) { return p.slice(); }); E.viaFonte = "automático: OpenStreetMap (" + (v.nome || v.tipo) + ")"; desenhar(); render(); });
+        if (naVia) pl.on("click", function () { E.via = v.linha.map(function (p) { return p.slice(); }); E.viaNome = v.nome || ""; E.viaFonte = "automático: OpenStreetMap (" + (v.nome || v.tipo) + ")"; desenhar(); render(); });
         pl.addTo(camAuto);
       });
     }
@@ -645,7 +646,7 @@
       if (k === "via" && A && !E.via.length && A.vias.length) {
         var peso = { service: 300, living_street: 50, residential: 0, unclassified: 0 }, best = null, bd = Infinity;
         A.vias.forEach(function (v) { var d = pertoLL(c, v.linha).m + (peso[v.tipo] || 0); if (d < bd) { bd = d; best = v; } });
-        if (best) { E.via = best.linha.map(function (p) { return p.slice(); }); E.viaFonte = "automático: OpenStreetMap (" + (best.nome || best.tipo) + ")"; }
+        if (best) { E.via = best.linha.map(function (p) { return p.slice(); }); E.viaNome = best.nome || ""; E.viaFonte = "automático: OpenStreetMap (" + (best.nome || best.tipo) + ")"; }
       }
       if (k === "lotes" && c && !E.usina) {
         E.usina = { lat: c[0], lon: c[1] };
@@ -771,7 +772,7 @@
           "<tr><td>Geradores</td><td>" + E.geradores.length + " · " + fmt(totalTd(), 2) + " t/dia · capacidade " + (E.q_proj || Math.max(1, Math.round(totalTd() * 1.2))) + " t/dia</td></tr>" +
           "<tr><td>Dados locais</td><td>" + na + " automático(s), " + nd + " digitado(s), " + (LOCAIS.length - na - nd) + " no padrão</td></tr></table>" +
           "<p class='nota'><b>Sem dados automáticos ainda:</b> mangue, nascentes, campo salino, uso do solo e áreas protegidas (multicritério neutro nesses critérios), vazões dos rios, sondagem do solo e rotas pelas ruas. As regras de água e licenciamento de cada estado são a Fase 3.</p>" +
-          "<p class='nota'>Os textos do relatório, a apresentação guiada e a maquete 3D ainda descrevem o estudo de caso de Santa Cruz e ficam ocultos ou com aviso nesta região.</p>" +
+          "<p class='nota'>Os textos do relatório e a apresentação guiada ainda descrevem o estudo de caso de Santa Cruz e ficam com aviso ou ocultos nesta região. A maquete 3D é montada para esta região, com o cenário aberto.</p>" +
           "<p id='na-msg'></p>";
         dica("");
       }
@@ -859,7 +860,7 @@
     function criar() {
       var msg = $("#na-msg");
       try {
-        var ent = { nome: E.nome.trim(), municipio: E.municipio.trim(), uf: E.uf, terreno: E.terreno, via: E.via, viaFonte: E.viaFonte,
+        var ent = { nome: E.nome.trim(), municipio: E.municipio.trim(), uf: E.uf, terreno: E.terreno, via: E.via, viaFonte: E.viaFonte, viaNome: E.viaFonte === "desenhado" ? "" : E.viaNome,
           usina: { lat: E.usina.lat, lon: E.usina.lon, w: E.dimU.w, h: E.dimU.h }, eletro: { lat: E.eletro.lat, lon: E.eletro.lon, w: E.dimE.w, h: E.dimE.h },
           rede: E.rede, redeFonte: E.redeFonte, rio: E.rio, geradores: E.geradores, q_proj: E.q_proj, locais: E.locais, alterados: E.alterados, auto: E.auto };
         var p = montar(ent);
