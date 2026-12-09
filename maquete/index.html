@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maquete 3D – Usina de Biogás + Eletroposto</title>
+<style>
+:root {
+  --marca: #1f5c47; --marca2: #2f7d61; --fundo: rgba(16,24,21,.82); --fundo2: rgba(255,255,255,.08);
+  --txt: #eef3f0; --txt2: #b9c7c0; --linha: rgba(255,255,255,.14);
+  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #e87ba4; --amarelo: #f2b705; --vermelho: #e34948;
+  font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; font-size: 14px; color: var(--txt);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1a2b; }
+#cena { position: fixed; inset: 0; display: block; touch-action: none; }
+button { font: inherit; color: var(--txt); background: var(--fundo2); border: 1px solid var(--linha); border-radius: 8px; padding: 6px 10px; cursor: pointer; min-height: 34px; }
+button:hover { background: rgba(255,255,255,.16); }
+button.ativo { background: var(--marca2); border-color: #5fb393; }
+button:focus-visible { outline: 2px solid #8fd3b8; outline-offset: 1px; }
+.painel-vidro { background: var(--fundo); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--linha); border-radius: 12px; }
+
+/* barra superior */
+#topo { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; z-index: 20; flex-wrap: wrap; pointer-events: auto; }
+#topo .tit { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+#topo .tit b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#topo .tit small { color: var(--txt2); font-size: 11.5px; }
+#relogio { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 700; letter-spacing: .02em; min-width: 76px; text-align: center; }
+#dia { color: var(--txt2); font-size: 12px; text-align: center; line-height: 1.1; }
+.grupo-bts { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.grupo-bts button { padding: 5px 9px; }
+#bt-play { min-width: 44px; font-size: 16px; }
+
+/* painel lateral */
+#painel { position: fixed; top: 84px; right: 10px; bottom: 10px; width: 360px; z-index: 15; display: flex; flex-direction: column; overflow: hidden; transition: transform .25s; }
+#painel.fechado { transform: translateX(calc(100% + 20px)); }
+#painel .abas { display: flex; gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--linha); flex: none; overflow-x: auto; scrollbar-width: none; }
+#painel .abas button { border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--txt2); padding: 7px 10px; white-space: nowrap; }
+#painel .abas button.ativo { background: var(--fundo2); color: #fff; font-weight: 600; }
+#painel .conteudo { flex: 1; overflow-y: auto; padding: 10px 12px 18px; -webkit-overflow-scrolling: touch; }
+#painel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--txt2); margin: 14px 0 6px; font-weight: 600; }
+#painel h3:first-child { margin-top: 2px; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kpi { background: var(--fundo2); border-radius: 8px; padding: 7px 9px; }
+.kpi .r { font-size: 11px; color: var(--txt2); }
+.kpi .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .u { font-size: 11px; color: var(--txt2); font-weight: 400; margin-left: 2px; }
+.kpi .m { font-size: 10.5px; color: var(--txt2); }
+.linha-cam { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--linha); font-size: 12.5px; }
+.linha-cam .id { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; }
+.linha-cam small { color: var(--txt2); display: block; }
+.barra { height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+.barra i { display: block; height: 100%; background: var(--c3); }
+.vagas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.vaga { background: var(--fundo2); border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 11px; min-height: 70px; }
+.vaga b { display: block; font-size: 12px; }
+.vaga.ocup { background: rgba(27,175,122,.25); }
+canvas.graf { width: 100%; display: block; background: rgba(0,0,0,.18); border-radius: 8px; }
+.fluxo { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.fluxo .t { color: var(--txt2); }
+.fluxo .bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); margin-bottom: 5px; overflow: hidden; }
+.fluxo .bar i { display: block; height: 100%; }
+.nota { color: var(--txt2); font-size: 11.5px; line-height: 1.45; }
+.leg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--txt2); margin-top: 4px; }
+.leg span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; background: var(--c, #888); }
+
+/* câmeras */
+#cams { position: fixed; left: 10px; bottom: 10px; z-index: 15; padding: 6px; display: flex; gap: 4px; flex-wrap: wrap; max-width: calc(100% - 390px); }
+#cams button { font-size: 12.5px; padding: 5px 9px; }
+#bt-painel { display: none; }
+
+/* rótulos e popup */
+#rotulos { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.rot { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11.5px; font-weight: 600; color: #fff; background: rgba(16,24,21,.8); padding: 2px 7px 2px 6px; border-radius: 5px; border: 1px solid rgba(255,255,255,.2); border-left: 3px solid var(--cg, #8fd3b8); will-change: transform; }
+.rot .haste { position: absolute; left: 50%; top: 100%; width: 1.5px; margin-left: -0.75px; background: rgba(255,255,255,.85); box-shadow: 0 0 2px rgba(0,0,0,.6); }
+.rot .haste::after { content: ""; position: absolute; left: -2.5px; bottom: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(16,24,21,.7); }
+.rot.p1 { font-size: 12.5px; padding: 3px 9px 3px 8px; }
+.rot.cam { font-size: 11px; padding: 1px 5px; }
+.rot.peq { font-size: 10.5px; font-weight: 500; }
+#popup { position: fixed; z-index: 30; width: min(300px, calc(100vw - 20px)); padding: 10px 12px; display: none; }
+#popup h4 { margin: 0 24px 4px 0; font-size: 14px; }
+#popup p { margin: 4px 0; font-size: 12.5px; color: var(--txt2); line-height: 1.4; }
+#popup .x { position: absolute; top: 6px; right: 6px; min-height: 0; padding: 2px 8px; }
+#aviso { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); z-index: 25; padding: 6px 12px; font-size: 12.5px; display: none; }
+#carregando { position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; background: #0b1a2b; color: var(--txt2); font-size: 14px; }
+
+@media (max-width: 900px) {
+  #topo { top: 6px; left: 6px; right: 6px; padding: 6px 8px; gap: 6px; }
+  #topo .tit small { display: none; }
+  #relogio { font-size: 19px; min-width: 64px; }
+  #painel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 46%; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom, 0); }
+  #painel.fechado { transform: translateY(calc(100% - 44px)); }
+  #painel .abas { padding-right: 52px; }
+  #bt-painel { display: block; position: absolute; top: 6px; right: 8px; z-index: 2; min-height: 30px; padding: 3px 10px; }
+  #cams { bottom: calc(46% + 8px); left: 6px; max-width: calc(100% - 12px); transition: bottom .25s; }
+  body.painel-fechado #cams { bottom: 52px; }
+  #aviso { top: auto; bottom: calc(46% + 56px); }
+}
+@media (max-width: 560px) {
+  #topo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #topo::-webkit-scrollbar, #cams::-webkit-scrollbar { display: none; }
+  #topo .tit { display: none; }
+  #topo .grupo-bts { flex-wrap: nowrap; }
+  #cams { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #cams button { white-space: nowrap; }
+  #painel { height: 42%; }
+  #cams { bottom: calc(42% + 8px); }
+  #aviso { bottom: calc(42% + 60px); }
+  #topo .tit b { font-size: 13px; }
+  .grupo-bts button { padding: 4px 7px; font-size: 12.5px; min-height: 32px; }
+  .kpi .v { font-size: 16px; }
+}
+@media (pointer: coarse) { button { min-height: 38px; } }
+</style>
+</head>
+<body>
+<canvas id="cena" aria-label="Maquete 3D animada da usina de biogás, do eletroposto e da coleta"></canvas>
+<div id="rotulos"></div>
+<div id="carregando">Montando a maquete…</div>
+
+<header id="topo" class="painel-vidro">
+  <div class="tit"><b>Usina de Biogás + Eletroposto · maquete dinâmica</b><small>Santa Cruz / Itaguaí · 10 t/d · 4 caminhões elétricos · CHP 100 kWe + FV 720 kWp</small></div>
+  <div><div id="relogio">06:00</div><div id="dia">dia 1 · seg</div></div>
+  <div class="grupo-bts" role="group" aria-label="Simulação">
+    <button id="bt-play" title="Pausar / continuar" aria-label="Pausar">❚❚</button>
+    <button data-vel="1" title="Tempo real">1×</button>
+    <button data-vel="10">10×</button>
+    <button data-vel="60" class="ativo">60×</button>
+    <button data-vel="300">300×</button>
+    <button data-vel="900">900×</button>
+  </div>
+  <a id="lk-sim" href="https://claude.ai/artifact/FG3MwJirQQmsN8pEJWkujF" target="_blank" rel="noopener" title="Abrir o simulador de cálculo (nova aba)" style="color:var(--txt);text-decoration:none;border:1px solid var(--linha);border-radius:8px;padding:6px 10px;background:var(--fundo2);white-space:nowrap">Simulador ↗</a>
+  <div class="grupo-bts" role="group" aria-label="Ir para a hora">
+    <button data-hora="5.75" title="Ir para 05:45">⏱ 05:45</button>
+    <button data-hora="10">10h</button>
+    <button data-hora="14">14h</button>
+    <button data-hora="19">19h</button>
+  </div>
+</header>
+
+<aside id="painel" class="painel-vidro" aria-label="Painel da simulação">
+  <button id="bt-painel" aria-expanded="true">▾</button>
+  <nav class="abas" role="tablist">
+    <button data-aba="resumo" class="ativo">Resumo</button>
+    <button data-aba="coleta">Coleta</button>
+    <button data-aba="eletro">Eletroposto</button>
+    <button data-aba="energia">Energia</button>
+    <button data-aba="sobre">Premissas</button>
+  </nav>
+  <div class="conteudo" id="conteudo"></div>
+</aside>
+
+<div id="cams" class="painel-vidro" role="group" aria-label="Câmeras">
+  <button data-cam="geral" class="ativo">Visão geral</button>
+  <button data-cam="usina">Usina</button>
+  <button data-cam="eletro">Eletroposto</button>
+  <button data-cam="cruz">Cruzamento</button>
+  <button data-cam="avenida">Av. João XXIII</button>
+  <button data-cam="seguir">Seguir caminhão</button>
+  <button id="bt-rot" class="ativo" title="Mostrar/ocultar rótulos">Rótulos</button>
+  <button id="bt-sombra" title="Sombras (mais pesado)">Sombras</button>
+</div>
+<div id="popup" class="painel-vidro" role="dialog"><button class="x" aria-label="Fechar">×</button><div id="popup-c"></div></div>
+<div id="aviso" class="painel-vidro"></div>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="BufferGeometryUtils.js"></script>
+<script src="RoomEnvironment.js"></script>
+<script src="Sky.js"></script>
+<script src="modelos.js"></script>
+<script src="dados_maquete.js"></script>
+<script>
+(function () {
+"use strict";
+var DM = window.DM;
+var $ = function (s) { return document.querySelector(s); };
+function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function fmt(n, d) { return (n || 0).toLocaleString("pt-BR", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+function hhmm(h) { h = ((h % 24) + 24) % 24; var m = Math.floor(h * 60 + 1e-6); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+/* gerador pseudo-aleatório reprodutível */
+var semente = 20261128;
+function rnd() { semente = (semente * 1664525 + 1013904223) >>> 0; return semente / 4294967296; }
+function exp(media) { return -Math.log(1 - rnd()) * media; }
+
+// =====================================================================  PARÂMETROS DO PROJETO
+var P = {
+  chp_kw: 100, chp_bruto_med: 94, bio_nm3_h: 45, gas_m3: 400, nm3_por_kwh: 45 / 94,
+  aux_kw: 14.6, fv_kwp: 720, fv_kwh_dia: 2880, bess_kwh: 500, bess_kw: 250,
+  vagas: 5, kw_vaga: 22, cam_bat: 180, cam_kwh_km: 1.05, cam_dc_kw: 40, cam_cap_kg: 2800,
+  v_media_rota: 22, min_parada: 1.2, co2_t_por_t: 3163 / (7.26 * 365)
+};
+var NOMES_DIA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+var COR_SET = ["#2a78d6", "#eb6834", "#1baf7a", "#e87ba4"];
+
+// =====================================================================  GEOMETRIA AUXILIAR
+function Caminho(pts) {
+  this.p = pts.map(function (q) { return [q[0], q[1]]; });
+  this.c = [0];
+  for (var i = 1; i < this.p.length; i++) this.c.push(this.c[i - 1] + Math.hypot(this.p[i][0] - this.p[i - 1][0], this.p[i][1] - this.p[i - 1][1]));
+  this.L = this.c[this.c.length - 1];
+}
+Caminho.prototype.em = function (s) {
+  s = clamp(s, 0, this.L);
+  var i = 1; while (i < this.c.length - 1 && this.c[i] < s) i++;
+  var a = this.p[i - 1], b = this.p[i], seg = this.c[i] - this.c[i - 1] || 1, t = (s - this.c[i - 1]) / seg;
+  return { x: lerp(a[0], b[0], t), z: lerp(a[1], b[1], t), ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+};
+Caminho.prototype.projetar = function (x, z) {
+  var melhor = { d: 1e9, s: 0 };
+  for (var i = 1; i < this.p.length; i++) {
+    var a = this.p[i - 1], b = this.p[i], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
+    var t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(x - px, z - pz);
+    if (d < melhor.d) melhor = { d: d, s: this.c[i - 1] + t * Math.sqrt(l2) };
+  }
+  return melhor;
+};
+function dentro(pt, pol) {
+  var x = pt[0], y = pt[1], c = false;
+  for (var i = 0, j = pol.length - 1; i < pol.length; j = i++) {
+    var xi = pol[i][0], yi = pol[i][1], xj = pol[j][0], yj = pol[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c;
+  }
+  return c;
+}
+/* coordenadas dos lotes: (u ao longo da frente, v para o fundo) → mundo (x leste, z sul) */
+function F(fr, u, v) { return [fr.o[0] + fr.u[0] * u + fr.v[0] * v, fr.o[1] + fr.u[1] * u + fr.v[1] * v]; }
+var FU = DM.fu, FE = DM.fe;
+function circInfo(anel) {
+  var cx = 0, cz = 0, n = anel.length - 1;
+  for (var i = 0; i < n; i++) { cx += anel[i][0]; cz += anel[i][1]; }
+  cx /= n; cz /= n;
+  return { x: cx, z: cz, r: Math.hypot(anel[0][0] - cx, anel[0][1] - cz) };
+}
+
+// =====================================================================  CENA
+var canvas = $("#cena");
+var movel = matchMedia("(max-width: 900px), (pointer: coarse)").matches;
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !movel, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, movel ? 1.5 : 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = !movel;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+var scene = new THREE.Scene();
+scene.background = new THREE.Color("#a9d3f5");
+scene.fog = new THREE.Fog("#a9d3f5", 700, 1900);
+var FOV_BASE = 45, camera = new THREE.PerspectiveCamera(FOV_BASE, 1, 1, 6000);
+var controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.47; controls.minDistance = 15; controls.maxDistance = 2200;
+controls.screenSpacePanning = false;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+/* reflexos: mapa de ambiente gerado (estúdio neutro) + céu físico (modelo de Preetham) */
+var pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+var ceu = new THREE.Sky(); ceu.scale.setScalar(4500); scene.add(ceu);
+(function () { var u = ceu.material.uniforms; u.turbidity.value = 5; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82; })();
+var hemi = new THREE.HemisphereLight("#dfefff", "#5d6b4f", 0.35); scene.add(hemi);
+var sol = new THREE.DirectionalLight("#fff4e0", 1.4); scene.add(sol); scene.add(sol.target);
+sol.castShadow = !movel;
+sol.shadow.mapSize.set(2048, 2048);
+var sc = sol.shadow.camera; sc.left = -260; sc.right = 260; sc.top = 260; sc.bottom = -260; sc.near = 10; sc.far = 1400;
+sol.shadow.bias = -0.0008; sc.updateProjectionMatrix();
+
+function mat(cor, op) { op = op || {}; op.color = cor; if (op.roughness == null) op.roughness = 0.82; if (op.metalness == null) op.metalness = 0.04; var m = new THREE.MeshStandardMaterial(op); MOD.mats.push(m); return m; }
+function texCanvas(w, h, f, rep) { var c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 8; return t; }
+function ruido(g, w, h, base, var_, n) { g.fillStyle = base; g.fillRect(0, 0, w, h); for (var i = 0; i < n; i++) { var v = (Math.random() - 0.5) * var_; g.fillStyle = "rgba(" + (v > 0 ? "255,255,255," : "0,0,0,") + Math.abs(v) + ")"; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } }
+var TEX = {
+  grama: texCanvas(256, 256, function (g, w, h) { ruido(g, w, h, "#9db27a", 0.18, 9000); }, [900, 900]),
+  asfalto: texCanvas(256, 256, function (g, w, h) { ruido(g, w, h, "#4b4d50", 0.16, 12000); }),
+  calcada: texCanvas(256, 256, function (g, w, h) { ruido(g, w, h, "#d6d2c8", 0.08, 4000); g.strokeStyle = "rgba(0,0,0,.10)"; g.lineWidth = 2; for (var i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); } }),
+  chapa: texCanvas(128, 128, function (g, w, h) { g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); for (var i = 0; i < w; i += 8) { var gr = g.createLinearGradient(i, 0, i + 8, 0); gr.addColorStop(0, "rgba(0,0,0,.10)"); gr.addColorStop(0.5, "rgba(255,255,255,.0)"); gr.addColorStop(1, "rgba(0,0,0,.12)"); g.fillStyle = gr; g.fillRect(i, 0, 8, h); } }, [0.5, 0.5])
+};
+function shape(pol) { var s = new THREE.Shape(); pol.forEach(function (p, i) { if (i) s.lineTo(p[0], -p[1]); else s.moveTo(p[0], -p[1]); }); return s; }
+function plano(pol, cor, y, opac) {
+  var g = new THREE.ShapeGeometry(shape(pol)); g.rotateX(-Math.PI / 2);
+  var m = new THREE.Mesh(g, mat(cor, opac ? { transparent: true, opacity: opac } : {})); m.position.y = y; m.receiveShadow = true; scene.add(m); return m;
+}
+function extrusao(pol, alt, material, y0) {
+  var g = new THREE.ExtrudeGeometry(shape(pol), { depth: alt, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+  var m = new THREE.Mesh(g, material); m.position.y = y0 || 0; m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+}
+function fita(pts, larg, cor, y, tracejado) {
+  var pos = [], idx = [], uv = [], acc = 0;
+  for (var i = 0; i < pts.length; i++) {
+    var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+    var nx = -dz / l * larg / 2, nz = dx / l * larg / 2;
+    if (i) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    pos.push(pts[i][0] + nx, 0, pts[i][1] + nz, pts[i][0] - nx, 0, pts[i][1] - nz); uv.push(acc / 8, larg / 8, acc / 8, 0);
+    if (i) { var k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  }
+  var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  var op = { side: THREE.DoubleSide }; if (tracejado && tracejado.map) op.map = tracejado.map;
+  var m = new THREE.Mesh(g, mat(cor, op)); m.position.y = y; m.receiveShadow = true; scene.add(m); return m;
+}
+function tracejar(path, passo, comp, larg, cor, y, desloc) {
+  var pts = [];
+  for (var s = passo / 2; s < path.L; s += passo) {
+    var a = path.em(s), nx = -Math.sin(a.ang) * (desloc || 0), nz = Math.cos(a.ang) * (desloc || 0);
+    pts.push([a.x + nx, a.z + nz, a.ang]);
+  }
+  var g = new THREE.PlaneGeometry(comp, larg); g.rotateX(-Math.PI / 2);
+  var im = new THREE.InstancedMesh(g, mat(cor, { roughness: 0.6 }), pts.length); im.receiveShadow = true;
+  var o = new THREE.Object3D();
+  pts.forEach(function (p, i) { o.position.set(p[0], y, p[1]); o.rotation.set(0, -p[2], 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+  scene.add(im); return im;
+}
+
+// ---------------- terreno
+var chao = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), mat("#ffffff", { map: TEX.grama })); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
+DM.residencial.forEach(function (p) { plano(p, "#b9b29e", 0.02); });
+DM.app.forEach(function (p) { plano(p, "#8fb27a", 0.03); });
+DM.agua.forEach(function (p) { plano(p, "#3f7fb8", 0.05); });
+DM.cessao.forEach(function (p) { plano(p, "#c9d7e8", 0.04, 0.55); });
+DM.vias.forEach(function (l) { fita(l, 7, "#ffffff", 0.06, { map: TEX.asfalto }); });
+var AV = new Caminho(DM.av);
+function deslocar(pts, d) {
+  return pts.map(function (p, i) {
+    var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+    return [p[0] - dz / l * d, p[1] + dx / l * d];
+  });
+}
+/* seção da avenida: 2 + 2 faixas, meio-fio, ciclovia vermelha no lado sul e calçadas */
+fita(DM.av, 16.2, "#ffffff", 0.07, { map: TEX.asfalto });
+tracejar(AV, 9, 4.5, 0.15, "#f4f4f4", 0.09, 3.8);
+tracejar(AV, 9, 4.5, 0.15, "#f4f4f4", 0.09, -3.8);
+fita(deslocar(DM.av, 0.18), 0.14, "#e2c13a", 0.088); fita(deslocar(DM.av, -0.18), 0.14, "#e2c13a", 0.088);
+fita(deslocar(DM.av, 7.85), 0.15, "#f4f4f4", 0.088); fita(deslocar(DM.av, -7.85), 0.15, "#f4f4f4", 0.088);
+[8.25, -8.25].forEach(function (d) { fita(deslocar(DM.av, d), 0.3, "#bfbcb4", 0.21); });
+fita(deslocar(DM.av, 9.5), 2.2, "#b8473b", 0.16);                                    // ciclovia
+tracejar(new Caminho(deslocar(DM.av, 9.5)), 4, 1.8, 0.1, "#f4f4f4", 0.175, 0);
+fita(deslocar(DM.av, 10.75), 0.3, "#bfbcb4", 0.2);
+fita(deslocar(DM.av, 12.35), 3.0, "#ffffff", 0.19, { map: TEX.calcada });             // calçada sul
+fita(deslocar(DM.av, -10.15), 3.5, "#ffffff", 0.19, { map: TEX.calcada });            // calçada norte
+fita(DM.acesso, 10, "#ffffff", 0.08, { map: TEX.asfalto });
+fita(deslocar(DM.acesso, 4.7), 0.15, "#f4f4f4", 0.095); fita(deslocar(DM.acesso, -4.7), 0.15, "#f4f4f4", 0.095);
+tracejar(new Caminho(DM.acesso), 8, 3.5, 0.13, "#f4f4f4", 0.095, 0);
+fita(DM.acessoE, 7, "#ffffff", 0.08, { map: TEX.asfalto });
+/* cabo MT (enterrado): faixa tracejada com pulsos de energia */
+var CABO = new Caminho(DM.cabo);
+tracejar(CABO, 3, 1.6, 0.35, "#8e7dff", 0.95, 0);
+
+/* plataformas dos lotes (aterro sobre a planície) */
+var ALT_U = 0.8, ALT_E = 0.3;
+extrusao(DM.loteU, ALT_U, mat("#c9c6bd"));
+extrusao(DM.loteE, ALT_E, mat("#c4c2bb"));
+/* vias internas da usina e marcações do eletroposto */
+var VIAS_U = [[[142, 0], [142, 27]], [[2, 27], [142, 27]], [[2, 27], [2, 65]], [[2, 65], [120, 65]], [[120, 27], [120, 65]], [[29, 65], [29, 70]]];
+VIAS_U.forEach(function (v) { fita(v.map(function (q) { return F(FU, q[0], q[1]); }), 6, "#7d7f82", ALT_U + 0.02); });
+
+// ---------------- estruturas
+var CORES = { Apoio: "#b9b4a8", Eletroposto: "#4a8fd8", Processo: "#3f8a68", Digestato: "#9c7b55", Biogás: "#e6a422", Ambiental: "#5fae7c", Energia: "#7e6bd6", Água: "#3aa4b8" };
+var clicaveis = [], estr = {};
+function chaveEst(nome) {
+  if (/Portaria/.test(nome)) return "portaria"; if (/Administra/.test(nome)) return "adm"; if (/Pátio de recarga/.test(nome)) return "patio";
+  if (/Biodigestor CSTR 1/.test(nome)) return "dig1"; if (/Biodigestor CSTR 2/.test(nome)) return "dig2"; if (/equaliza/.test(nome)) return "equal";
+  if (/Tanque de digestato/.test(nome)) return "tdig"; if (/Gasômetro/.test(nome)) return "gas"; if (/recepção/.test(nome)) return "recep";
+  if (/Separação/.test(nome)) return "sep"; if (/Biofiltro/.test(nome)) return "biof"; if (/compostagem/.test(nome)) return "comp";
+  if (/Dessulfuriza/.test(nome)) return "dess"; if (/Secagem/.test(nome)) return "seca"; if (/Motogerador/.test(nome)) return "chp";
+  if (/Estação de tratamento/.test(nome)) return "ete"; if (/Bacia/.test(nome)) return "bacia"; if (/Reservatórios/.test(nome)) return "res";
+  if (/Cobertura/.test(nome)) return "cob"; if (/Apoio|Loja de conveni/.test(nome)) return "apoioE"; if (/Subestação/.test(nome)) return "se";
+  return nome;
+}
+function texturaFV() {
+  var c = document.createElement("canvas"); c.width = 256; c.height = 256; var g = c.getContext("2d");
+  g.fillStyle = "#1b2b4a"; g.fillRect(0, 0, 256, 256);
+  for (var i = 0; i < 8; i++) for (var j = 0; j < 4; j++) {
+    g.fillStyle = "#26437a"; g.fillRect(i * 32 + 2, j * 64 + 2, 28, 60);
+    g.strokeStyle = "rgba(160,190,240,.35)"; g.lineWidth = 1; g.beginPath(); g.moveTo(i * 32 + 16, j * 64 + 2); g.lineTo(i * 32 + 16, j * 64 + 62); g.stroke();
+  }
+  var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+}
+var TEX_FV = texturaFV();
+var portaGalpao = null;
+DM.estU.concat(DM.estE).forEach(function (e) {
+  var k = chaveEst(e.nome), y0 = DM.estE.indexOf(e) >= 0 ? ALT_E : ALT_U, cor = CORES[e.grupo] || "#999", g = new THREE.Group(), alt = e.altura;
+  if (k === "chp") e.nome = "Motogerador a biogás tratado (CHP) 100 kWe";
+  if (e.anel.length > 12) {
+    var ci = circInfo(e.anel);
+    if (k === "gas") {
+      var dome = new THREE.Mesh(new THREE.SphereGeometry(ci.r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#f1efe6" }));
+      dome.castShadow = true; g.add(dome);
+      var anelB = new THREE.Mesh(new THREE.CylinderGeometry(ci.r + 0.3, ci.r + 0.3, 0.8, 32), mat("#8b8a85")); anelB.position.y = 0.4; g.add(anelB);
+      estr.domo = dome;
+    } else {
+      var hc = Math.max(alt - 1.5, 3);
+      var cil = new THREE.Mesh(new THREE.CylinderGeometry(ci.r, ci.r, hc, 32), mat(k === "tdig" ? "#8a6f4f" : k === "equal" ? "#4f7f6b" : "#2f6b52"));
+      cil.position.y = hc / 2; cil.castShadow = true; g.add(cil);
+      var teto = new THREE.Mesh(new THREE.SphereGeometry(ci.r, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat("#d4d2c8")); teto.scale.y = 0.28; teto.position.y = hc; g.add(teto);
+      if (/dig/.test(k)) {
+        var ag = new THREE.Group(); var eixo = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 2.2, 8), mat("#555")); eixo.position.y = 1.1; ag.add(eixo);
+        var mot = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.2), mat("#d9a400")); mot.position.y = 2.4; ag.add(mot);
+        var pa = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 0.4), mat("#ddd")); pa.position.y = 1.6; ag.add(pa);
+        ag.position.y = hc + ci.r * 0.28 - 0.3; g.add(ag); estr[k + "_ag"] = ag;
+      }
+    }
+    g.position.set(ci.x, y0, ci.z);
+  } else {
+    var pol = e.anel;
+    if (alt <= 0.3) {
+      var pl = extrusao(pol, 0.15, mat(k === "patio" ? "#5f7fa6" : "#7fa38b"), y0); g = pl; pl.userData.est = e;
+      clicaveis.push(pl); estr[k] = pl; e.mesh = pl; return;
+    }
+    var temFV = k === "recep" || k === "comp";
+    var corp = extrusao(pol, alt, mat(temFV ? "#d6dcd8" : cor, { map: TEX.chapa, roughness: 0.55, metalness: 0.25 }), y0);
+    corp.userData.est = e; clicaveis.push(corp); estr[k] = corp; e.mesh = corp;
+    if (temFV) {
+      var tg = new THREE.ShapeGeometry(shape(pol)); tg.rotateX(-Math.PI / 2);
+      var uvs = tg.attributes.uv; for (var q = 0; q < uvs.count; q++) uvs.setXY(q, uvs.getX(q) / 12, uvs.getY(q) / 6);
+      var tetoFV = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: TEX_FV, emissive: "#0b1530" }));
+      tetoFV.position.y = y0 + alt + 0.05; tetoFV.receiveShadow = true; scene.add(tetoFV); estr[k + "_fv"] = tetoFV;
+    }
+    if (k === "recep") {
+      /* porta da descarga voltada para a via interna (v = 70) */
+      var p1 = F(FU, 23, 70), p2 = F(FU, 35, 70), ang = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]);
+      var porta = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 0.6), mat("#e4b23a"));
+      porta.position.set((p1[0] + p2[0]) / 2, y0 + 3, (p1[1] + p2[1]) / 2); porta.rotation.y = -ang; porta.position.x += 0; scene.add(porta);
+      portaGalpao = porta; porta.userData.y0 = y0 + 3;
+    }
+    if (k === "cob") {
+      /* cobertura: laje fina sobre pilares + 5 carregadores */
+      scene.remove(corp); clicaveis.pop();
+      var laje = extrusao(pol, 0.35, mat("#dfe6ee"), y0 + 4.6); laje.userData.est = e; clicaveis.push(laje); estr.cob = laje; e.mesh = laje;
+      for (var c = 0; c < 4; c++) { var pc = pol[c], pil = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 4.6, 8), mat("#999")); pil.position.set(pc[0], y0 + 2.3, pc[1]); scene.add(pil); }
+      var luz = new THREE.Mesh(new THREE.ShapeGeometry(shape(pol)), new THREE.MeshBasicMaterial({ color: "#fff8d8", transparent: true, opacity: 0 }));
+      luz.geometry.rotateX(-Math.PI / 2); luz.material.side = THREE.DoubleSide; luz.position.y = y0 + 4.58; scene.add(luz); estr.cobLuz = luz;
+    }
+    if (k === "chp") {
+      var ci2 = circInfo(pol.concat([pol[0]]));
+      var cham = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 4, 10), mat("#6c6c6c")); cham.position.set(ci2.x, y0 + alt + 2, ci2.z); cham.castShadow = true; scene.add(cham);
+      estr.chamine = cham;
+    }
+    return;
+  }
+  g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.est = e; clicaveis.push(o); } });
+  scene.add(g); estr[k] = g; e.mesh = g;
+});
+/* flare */
+var flareP = DM.pts.filter(function (p) { return /Flare/.test(p.nome); })[0];
+var flare = new THREE.Group();
+var hast = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 9, 10), mat("#7b7b7b")); hast.position.y = 4.5; flare.add(hast);
+var chama = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3, 10), new THREE.MeshBasicMaterial({ color: "#ff9a2e", transparent: true, opacity: 0.9 })); chama.position.y = 10.4; chama.visible = false; flare.add(chama);
+flare.position.set(flareP.xy[0], ALT_U, flareP.xy[1]); scene.add(flare); hast.userData.est = { nome: "Flare de segurança", grupo: "Biogás", desc: "Queima o excedente de biogás quando o gasômetro passa de 97 %." }; clicaveis.push(hast);
+/* carregadores do eletroposto e do pátio de recarga */
+var VAGAS = [];
+for (var i = 0; i < 5; i++) {
+  var u = 4.9 + i * 5.05, base = F(FE, u, 3.6), vaga = F(FE, u, 7.2), corr = F(FE, u, 13);
+  var post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, 0.35), mat("#e9eef2")); post.position.set(base[0], ALT_E + 0.8, base[1]); post.rotation.y = -Math.atan2(FE.u[1], FE.u[0]); scene.add(post);
+  var led = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.2, 0.37), new THREE.MeshBasicMaterial({ color: "#1baf7a" })); led.position.set(base[0], ALT_E + 1.45, base[1]); led.rotation.y = post.rotation.y; scene.add(led);
+  tracejar(new Caminho([F(FE, u - 2.5, 3.2), F(FE, u - 2.5, 9.6)]), 1, 1, 0.12, "#ffffff", ALT_E + 0.02, 0);
+  var cabo = new THREE.Mesh(MOD.cil(0.035, 0.035, 1, 6), MOD.M.preto); cabo.visible = false; scene.add(cabo);
+  VAGAS.push({ i: i, u: u, p: vaga, corr: corr, led: led, ev: null, reservada: null, base: base, cabo: cabo });
+}
+tracejar(new Caminho([F(FE, 29.8, 3.2), F(FE, 29.8, 9.6)]), 1, 1, 0.12, "#ffffff", ALT_E + 0.02, 0);
+var FILA = [[6, 21], [13, 21], [20, 21]].map(function (q) { return { p: F(FE, q[0], q[1]), ev: null }; });
+var SLOTS = [0, 1, 2, 3].map(function (i) {
+  var u = 79 + i * 11, b = F(FU, u, 4.5);
+  var post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.9, 0.5), mat("#e9eef2")); post.position.set(b[0], ALT_U + 0.95, b[1]); scene.add(post);
+  var led = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.22, 0.52), new THREE.MeshBasicMaterial({ color: "#5f7fa6" })); led.position.set(b[0], ALT_U + 1.75, b[1]); scene.add(led);
+  return { u: u, led: led };
+});
+/* balança */
+var bal = F(FU, 18, 27);
+var balanca = new THREE.Mesh(new THREE.BoxGeometry(14, 0.25, 4), mat("#5c5c5c")); balanca.position.set(bal[0], ALT_U + 0.1, bal[1]); balanca.rotation.y = -Math.atan2(FU.u[1], FU.u[0]); scene.add(balanca);
+
+// ---------------- vegetação, casas, postes (instanciados)
+var dummy = new THREE.Object3D();
+(function vegetacao() {
+  var pts = [];
+  /* cortina vegetal de 10 m em volta do lote da usina */
+  for (var u = -6; u <= FU.w + 6; u += 5) { pts.push(F(FU, u, -6)); pts.push(F(FU, u, FU.h + 6)); }
+  for (var v = 0; v <= FU.h; v += 5) { pts.push(F(FU, -6, v)); pts.push(F(FU, FU.w + 6, v)); }
+  pts = pts.filter(function (p) { return Math.hypot(p[0] - DM.portao[0], p[1] - DM.portao[1]) > 14; });
+  /* árvores esparsas nas faixas de APP */
+  var app = DM.app;
+  for (var k = 0; k < 2600; k++) {
+    var x = (rnd() - 0.5) * 1800, z = (rnd() - 0.5) * 1800;
+    for (var a = 0; a < app.length; a++) if (dentro([x, z], app[a])) { pts.push([x, z]); break; }
+  }
+  var copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), mat("#4e7a3e"), pts.length);
+  var tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.3, 1, 5), mat("#6b5235"), pts.length);
+  var cor = new THREE.Color();
+  pts.forEach(function (p, i) {
+    var h = 4 + rnd() * 5, r = 1.8 + rnd() * 1.6;
+    dummy.position.set(p[0], h, p[1]); dummy.scale.set(r, r * 1.1, r); dummy.rotation.set(0, rnd() * 6, 0); dummy.updateMatrix(); copa.setMatrixAt(i, dummy.matrix);
+    cor.setHSL(0.27 + rnd() * 0.06, 0.4, 0.28 + rnd() * 0.1); copa.setColorAt(i, cor);
+    dummy.position.set(p[0], h / 2 - 0.5, p[1]); dummy.scale.set(1, h - r, 1); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); tronco.setMatrixAt(i, dummy.matrix);
+  });
+  copa.castShadow = true; scene.add(copa); scene.add(tronco);
+})();
+var casasMat;
+(function casas() {
+  var H = DM.casas, n = H.length;
+  var fach = texCanvas(128, 128, function (g, w, h) {
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#33414d"; g.fillRect(14, 40, 30, 34); g.fillRect(84, 40, 30, 34);
+    g.fillStyle = "#6b4a2b"; g.fillRect(52, 54, 24, 74);
+    g.strokeStyle = "#d8d4cc"; g.lineWidth = 4; g.strokeRect(14, 40, 30, 34); g.strokeRect(84, 40, 30, 34);
+    g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(0, 118, w, 10);
+  });
+  var luz = texCanvas(128, 128, function (g, w, h) { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#ffffff"; g.fillRect(16, 42, 26, 30); if (Math.random() < 1) g.fillRect(86, 42, 26, 30); });
+  fach.wrapS = fach.wrapT = luz.wrapS = luz.wrapT = THREE.ClampToEdgeWrapping;
+  casasMat = new THREE.MeshStandardMaterial({ color: "#ffffff", map: fach, emissive: "#ffc46b", emissiveMap: luz, emissiveIntensity: 0, roughness: 0.85 }); MOD.mats.push(casasMat);
+  var parede = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), casasMat, n);
+  /* telhado de duas águas: prisma triangular */
+  var sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0, 1); sh.lineTo(-0.5, 0);
+  var tg = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); tg.translate(0, 0, -0.5);
+  var duas = H.filter(function (h) { return h[4] === 1; }), laje = H.filter(function (h) { return h[4] !== 1; });
+  var telh = new THREE.InstancedMesh(tg, mat("#ffffff", { roughness: 0.7 }), duas.length);
+  var lajes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat("#d9d6cf"), laje.length);
+  var caixas = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.6, 0.6, 1, 10), mat("#2f6fb0", { roughness: 0.5 }), laje.length);
+  var muros = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat("#e8e4dc"), n);
+  var paredes = ["#ece5d6", "#f3ecd0", "#dfd8cc", "#f1e2d0", "#d9e4e0", "#f4d8c4", "#e9d3d3", "#d8e0ea"], telhas = ["#b4583a", "#9e4b32", "#a66b4f", "#8f8a82", "#b86a48"];
+  var c = new THREE.Color(), it = 0, il = 0;
+  H.forEach(function (h, i) {
+    var ang = -(h[6] || 0), alt = 3 * h[4];
+    dummy.position.set(h[0], alt / 2, h[1]); dummy.scale.set(h[2], alt, h[3]); dummy.rotation.set(0, ang, 0); dummy.updateMatrix(); parede.setMatrixAt(i, dummy.matrix);
+    c.set(paredes[(h[5] + i) % paredes.length]); parede.setColorAt(i, c);
+    if (h[4] === 1) {
+      dummy.position.set(h[0], alt, h[1]); dummy.scale.set(h[2] * 1.12, 1.9, h[3] * 1.08); dummy.updateMatrix(); telh.setMatrixAt(it, dummy.matrix);
+      c.set(telhas[(h[5] + i) % telhas.length]); telh.setColorAt(it, c); it++;
+    } else {
+      dummy.position.set(h[0], alt + 0.25, h[1]); dummy.scale.set(h[2] + 0.2, 0.5, h[3] + 0.2); dummy.updateMatrix(); lajes.setMatrixAt(il, dummy.matrix);
+      dummy.position.set(h[0] + h[2] * 0.2, alt + 1.1, h[1]); dummy.scale.set(1, 1.2, 1); dummy.updateMatrix(); caixas.setMatrixAt(il, dummy.matrix); il++;
+    }
+    /* muro baixo na frente do lote */
+    var fx = Math.cos(h[6] || 0), fz = Math.sin(h[6] || 0);
+    dummy.position.set(h[0] - fz * (h[3] / 2 + 1.6), 0.6, h[1] + fx * (h[3] / 2 + 1.6)); dummy.scale.set(h[2] + 2, 1.2, 0.18); dummy.rotation.set(0, ang, 0); dummy.updateMatrix(); muros.setMatrixAt(i, dummy.matrix);
+  });
+  [parede, telh, lajes, caixas, muros].forEach(function (m) { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+})();
+var postesLuz;
+(function postes() {
+  var pts = [];
+  for (var s = 10; s < AV.L; s += 36) { var a = AV.em(s); pts.push([a.x - Math.sin(a.ang) * 11.1, a.z + Math.cos(a.ang) * 11.1]); pts.push([a.x + Math.sin(a.ang) * 8.7, a.z - Math.cos(a.ang) * 8.7]); }
+  var ac = new Caminho(DM.acesso); for (var t = 8; t < ac.L; t += 30) { var b = ac.em(t); pts.push([b.x - Math.sin(b.ang) * 6, b.z + Math.cos(b.ang) * 6]); }
+  [[10, 10], [150, 10], [10, 110], [150, 110], [80, 60]].forEach(function (q) { pts.push(F(FU, q[0], q[1])); });
+  var poste = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.15, 8, 8), mat("#8d9196", { metalness: 0.6, roughness: 0.4 }), pts.length); poste.castShadow = true;
+  var lg = new THREE.BoxGeometry(0.9, 0.18, 0.4);
+  var lamp = new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ color: "#ffe2a0", toneMapped: false }), pts.length);
+  pts.forEach(function (p, i) { dummy.position.set(p[0], 4, p[1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); poste.setMatrixAt(i, dummy.matrix); dummy.position.y = 8; dummy.updateMatrix(); lamp.setMatrixAt(i, dummy.matrix); });
+  scene.add(poste); scene.add(lamp); postesLuz = lamp;
+})();
+// =====================================================================  CRUZAMENTO SEMAFORIZADO (Av. João XXIII × acesso da usina)
+var SJ0 = AV.projetar(DM.acesso[0][0], DM.acesso[0][1]).s;
+var S_CW = SJ0 - 17;                               // faixa de pedestres a oeste do acesso
+function ptAv(sAbs, off) { var a = AV.em(sAbs); return [a.x - Math.sin(a.ang) * off, a.z + Math.cos(a.ang) * off, a.ang]; }
+(function faixaPedestres() {
+  var n = 16, g = new THREE.PlaneGeometry(3.6, 0.5); g.rotateX(-Math.PI / 2);
+  var im = new THREE.InstancedMesh(g, mat("#f6f6f4", { roughness: 0.6 }), n + 2);
+  for (var i = 0; i < n; i++) { var p = ptAv(S_CW, -7.5 + i); dummy.position.set(p[0], 0.1, p[1]); dummy.rotation.set(0, -p[2], 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); }
+  var gl = new THREE.PlaneGeometry(0.45, 7.6); gl.rotateX(-Math.PI / 2);
+  var lin = new THREE.InstancedMesh(gl, mat("#f6f6f4", { roughness: 0.6 }), 2);
+  [[S_CW - 3.6, 3.9], [SJ0 + 11, -3.9]].forEach(function (q, i) { var p = ptAv(q[0], q[1]); dummy.position.set(p[0], 0.1, p[1]); dummy.rotation.set(0, -p[2], 0); dummy.updateMatrix(); lin.setMatrixAt(i, dummy.matrix); });
+  im.count = n; scene.add(im); scene.add(lin); im.receiveShadow = lin.receiveShadow = true;
+  /* faixa cruzando a boca do acesso, na linha da calçada sul */
+  var ac = new Caminho(DM.acesso), b = ac.em(12.5), im2 = new THREE.InstancedMesh(g, mat("#f6f6f4", { roughness: 0.6 }), 9);
+  for (var k = 0; k < 9; k++) { var off = -4 + k; dummy.position.set(b.x - Math.sin(b.ang) * off, 0.1, b.z + Math.cos(b.ang) * off); dummy.rotation.set(0, -b.ang, 0); dummy.updateMatrix(); im2.setMatrixAt(k, dummy.matrix); }
+  scene.add(im2);
+})();
+/* semáforos: plano de 66 s – avenida verde 40 s, acesso verde 15 s (pedestres atravessam junto) */
+var CICLO = 66;
+function faseSinal() { var t = ((S.tAbs * 3600) % CICLO + CICLO) % CICLO; return t; }
+function sinalAv() { var t = faseSinal(); return t < 40 ? "G" : t < 43 ? "Y" : "R"; }
+function sinalAc() { var t = faseSinal(); return t >= 45 && t < 60 ? "G" : t >= 60 && t < 63 ? "Y" : "R"; }
+function sinalPed() { var t = faseSinal(); return t >= 45 && t < 56 ? "G" : t >= 56 && t < 60 ? "Rp" : "R"; }
+var SEMAF = [];
+function semaforo(pos, angCabeca, cabecas, papel) {
+  var sm = MOD.semaforo({ alt: 4.3, cabecas: cabecas });
+  sm.grupo.position.set(pos[0], 0.2, pos[1]); sm.grupo.rotation.y = angCabeca; scene.add(sm.grupo);
+  sm.focos.forEach(function (f, i) { f.papel = papel[i]; SEMAF.push(f); });
+  return sm;
+}
+(function () {
+  var a = AV.em(SJ0).ang;
+  var pA = ptAv(S_CW - 5, 8.9);              /* aproximação oeste (sentido +1) */
+  semaforo(pA, -(a + Math.PI), [{ tipo: "veic" }, { tipo: "veic", y: 2.6 }], ["av", "av"]);
+  var pB = ptAv(SJ0 + 13, -8.9);             /* aproximação leste (sentido −1) */
+  semaforo(pB, -a, [{ tipo: "veic" }, { tipo: "veic", y: 2.6 }], ["av", "av"]);
+  var ac = new Caminho(DM.acesso), c0 = ac.em(15), pC = [c0.x - Math.sin(c0.ang) * 6, c0.z + Math.cos(c0.ang) * 6];
+  semaforo(pC, -c0.ang, [{ tipo: "veic" }], ["ac"]);
+  var angN = Math.atan2(-Math.cos(a), Math.sin(a));
+  semaforo(ptAv(S_CW + 2.6, 8.9), -angN, [{ tipo: "ped", y: 2.4 }], ["ped"]);
+  semaforo(ptAv(S_CW - 2.6, -8.9), -(angN + Math.PI), [{ tipo: "ped", y: 2.4 }], ["ped"]);
+})();
+function atualizarSemaforos() {
+  var e = { av: sinalAv(), ac: sinalAc(), ped: sinalPed() };
+  SEMAF.forEach(function (f) { MOD.acender(f, e[f.papel]); });
+}
+/* pontos de ônibus */
+var PONTOS = [{ dir: 1, s: SJ0 + 150 }, { dir: -1, s: SJ0 - 140 }].map(function (pt) {
+  var off = pt.dir > 0 ? 12.6 : -10.3, p = ptAv(pt.s, off), m = MOD.pontoOnibus();
+  m.position.set(p[0], 0.2, p[1]); m.rotation.y = -p[2] + (pt.dir > 0 ? Math.PI : 0); scene.add(m);
+  var lx = MOD.lixeira(), q = ptAv(pt.s + 4.5, off); lx.position.set(q[0], 0.2, q[1]); scene.add(lx);
+  pt.sOwn = pt.dir > 0 ? pt.s : AV.L - pt.s; pt.esperando = [];
+  return pt;
+});
+// =====================================================================  LOJA DE CONVENIÊNCIA DO ELETROPOSTO
+
+/* grupo no referencial do lote: x = u (frente), z = v (para o fundo); fachada envidraçada voltada para as vagas */
+var LOJA = { u0: 2, u1: 13, v0: 27, v1: 38, porta: 7.5, mesas: [], hoje: 0, vendas: 0, dentro: 0, fila: [] };
+var lojaGrupo = new THREE.Group();
+(function () {
+  var g = lojaGrupo, o = F(FE, 0, 0), L = LOJA, W = L.u1 - L.u0, D = L.v1 - L.v0, H = 3.6, uc = (L.u0 + L.u1) / 2, vc = (L.v0 + L.v1) / 2;
+  g.position.set(o[0], ALT_E, o[1]); g.rotation.y = -Math.atan2(FE.u[1], FE.u[0]); scene.add(g);
+  function bx(w, h, d, x, y, z, m) { var me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); me.castShadow = true; me.receiveShadow = true; g.add(me); return me; }
+  var parede = mat("#f1f0ea", { roughness: 0.7 }), verde = mat("#1f5c47", { roughness: 0.5 }), escuro = mat("#2a2d30", { roughness: 0.5, metalness: 0.4 });
+  bx(W + 0.4, 0.15, D + 0.4, uc, 0.08, vc, mat("#cfcbc2"));                                 // piso
+  bx(W, H, 0.25, uc, H / 2, L.v1, parede); bx(0.25, H, D, L.u0, H / 2, vc, parede); bx(0.25, H, D, L.u1, H / 2, vc, parede);
+  /* fachada de vidro com porta automática */
+  var vidro = new THREE.MeshStandardMaterial({ color: "#a9c7d8", metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.32, depthWrite: false }); MOD.mats.push(vidro);
+  var larg1 = L.porta - 1 - L.u0, larg2 = L.u1 - (L.porta + 1);
+  bx(larg1, H - 0.4, 0.06, L.u0 + larg1 / 2, (H - 0.4) / 2 + 0.1, L.v0, vidro); bx(larg2, H - 0.4, 0.06, L.porta + 1 + larg2 / 2, (H - 0.4) / 2 + 0.1, L.v0, vidro);
+  L.portaFolhas = [bx(1, 2.4, 0.05, L.porta - 0.5, 1.3, L.v0 - 0.05, vidro), bx(1, 2.4, 0.05, L.porta + 0.5, 1.3, L.v0 - 0.05, vidro)];
+  [L.u0 + 0.05, L.porta - 1, L.porta + 1, L.u1 - 0.05].forEach(function (x) { bx(0.12, H - 0.3, 0.14, x, (H - 0.3) / 2 + 0.1, L.v0, escuro); });
+  bx(W, 0.35, 0.16, uc, H - 0.2, L.v0, escuro);
+  /* laje e marquise verde com letreiro */
+  bx(W + 0.6, 0.3, D + 0.6, uc, H + 0.15, vc, mat("#e2e0d8"));
+  bx(W + 0.6, 0.35, 2.2, uc, H + 0.05, L.v0 - 1.1, verde);
+  var tex = texCanvas(1024, 64, function (c, w, h) { c.fillStyle = "#1f5c47"; c.fillRect(0, 0, w, h); c.fillStyle = "#ffffff"; c.font = "bold 40px system-ui, Arial"; c.textAlign = "center"; c.fillText("⚡ LOJA DE CONVENIÊNCIA · CAFÉ", w / 2, 47); });
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  var placaM = new THREE.MeshStandardMaterial({ map: tex, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.15, roughness: 0.4 }); MOD.mats.push(placaM);
+  var placa = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.6, 0.62), placaM); placa.position.set(uc, H + 0.62, L.v0 - 2.22); placa.rotation.y = Math.PI; g.add(placa);
+  bx(W - 0.4, 0.66, 0.08, uc, H + 0.62, L.v0 - 2.17, verde);
+  /* interior: balcão, caixa, prateleiras, geladeiras e luz do teto */
+  bx(3.2, 1.05, 0.7, 10.3, 0.6, 34.2, mat("#7a5a3a", { roughness: 0.6 })); bx(3.3, 0.06, 0.8, 10.3, 1.14, 34.2, mat("#e9e7e0", { roughness: 0.3 }));
+  bx(0.4, 0.3, 0.35, 9.4, 1.33, 34.1, escuro); bx(0.9, 0.5, 0.45, 11.4, 1.42, 34.3, mat("#3a3a3a", { metalness: 0.6, roughness: 0.3 }));   // caixa e máquina de café
+  var prod = texCanvas(128, 64, function (c, w, h) { var cs = ["#e53935", "#fdd835", "#43a047", "#1e88e5", "#fb8c00", "#8e24aa", "#f4f4f4"]; for (var i = 0; i < 64; i++) { c.fillStyle = cs[i % cs.length]; c.fillRect((i % 16) * 8, Math.floor(i / 16) * 16, 7, 14); } });
+  var pratM = new THREE.MeshStandardMaterial({ color: "#ffffff", map: prod, roughness: 0.6 }); MOD.mats.push(pratM);
+  [[5, 31], [5, 33.6]].forEach(function (q) { bx(3.6, 1.7, 0.6, q[0], 0.95, q[1], pratM); });
+  var gel = new THREE.MeshStandardMaterial({ color: "#d9eef8", emissive: "#bfe6ff", emissiveIntensity: 0.25, roughness: 0.1, metalness: 0.3 }); MOD.mats.push(gel);
+  bx(0.7, 2.1, 4.2, L.u0 + 0.5, 1.15, 33.5, gel);
+  L.luz = new THREE.Mesh(new THREE.PlaneGeometry(W - 1.2, D - 1.2), new THREE.MeshBasicMaterial({ color: "#fff6dd", toneMapped: false, transparent: true, opacity: 0.0 }));
+  L.luz.rotation.x = Math.PI / 2; L.luz.position.set(uc, H - 0.05, vc); g.add(L.luz);
+  /* mesas com guarda-sol na frente da loja */
+  [[4.4, 23.9, "#c0392b"], [10.6, 23.9, "#f2b705"]].forEach(function (q) {
+    var mesa = new THREE.Group(); mesa.position.set(q[0], 0, q[1]); g.add(mesa);
+    var tampo = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 16), mat("#f0efe9")); tampo.position.y = 0.75; mesa.add(tampo);
+    var pe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 8), escuro); pe.position.y = 0.37; mesa.add(pe);
+    var haste = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), escuro); haste.position.y = 1.2; mesa.add(haste);
+    var gs = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.5, 8, 1, true), mat(q[2], { side: THREE.DoubleSide })); gs.position.y = 2.45; gs.castShadow = true; mesa.add(gs);
+    [-1, 1].forEach(function (sx) { var cad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.45, 0.42), mat("#5b5f63")); cad.position.set(sx * 0.85, 0.23, 0); mesa.add(cad);
+      L.mesas.push({ u: q[0] + sx * 0.85, v: q[1], olha: sx > 0 ? -1 : 1, ocup: null }); });
+    L.mesas.forEach(function () {});
+  });
+  /* atendente atrás do balcão */
+  L.atendente = MOD.pessoa({ camisa: "#1f5c47" }); L.atendente.position.set(10.3, 0, 35.3); L.atendente.rotation.y = Math.PI; g.add(L.atendente); MOD.parado(L.atendente);
+  /* totem do eletroposto na entrada */
+  var tt = texCanvas(128, 256, function (c, w, h) { c.fillStyle = "#1f5c47"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "bold 22px system-ui"; c.fillText("ELETRO", 64, 46); c.fillText("POSTO", 64, 72); c.font = "bold 44px system-ui"; c.fillText("⚡", 64, 132); c.font = "bold 18px system-ui"; c.fillText("22 kW AC", 64, 176); c.fillText("LOJA · CAFÉ", 64, 206); c.fillText("6h – 23h", 64, 234); });
+  var tm = new THREE.MeshStandardMaterial({ map: tt, emissive: "#ffffff", emissiveMap: tt, emissiveIntensity: 0.12, roughness: 0.5 }); MOD.mats.push(tm); L.totemM = tm;
+  var tot = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.2, 0.4), [verde, verde, verde, verde, tm, tm]); tot.position.set(28.6, 2.1, 1.2); tot.rotation.y = 0; tot.castShadow = true; g.add(tot);
+  placaM.userData.noite = 1; L.placaM = placaM; L.gel = gel;
+})();
+function lojaAberta() { var h = ((S.t % 24) + 24) % 24; return h >= 6 && h < 23; }
+function pLoja(u, v) { return F(FE, u, v); }
+DM.estE.forEach(function (e) { if (chaveEst(e.nome) === "apoioE" && e.mesh) { scene.remove(e.mesh); clicaveis.splice(clicaveis.indexOf(e.mesh), 1);
+  e.nome = "Loja de conveniência + espera + sanitários"; e.desc = "Café, lanches e bebidas para quem espera a recarga (30–60 min). Aberta das 6h às 23h, com mesas na frente e sanitários acessíveis (NBR 9050)."; e.mesh = lojaGrupo; lojaGrupo.traverse(function (o) { if (o.isMesh) { o.userData.est = e; clicaveis.push(o); } }); } });
+
+/* halos de luz no chão para a noite */
+var halos = new THREE.Group(); scene.add(halos);
+(function () {
+  var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,220,150,.9)"); gr.addColorStop(1, "rgba(255,220,150,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  var tex = new THREE.CanvasTexture(c), m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.6, blending: THREE.AdditiveBlending });
+  var geo = new THREE.PlaneGeometry(26, 26); geo.rotateX(-Math.PI / 2);
+  [F(FE, 15, 10), F(FE, 15, 30), F(FU, 40, 40), F(FU, 110, 40), F(FU, 60, 90), DM.portao].forEach(function (p) { var h = new THREE.Mesh(geo, m); h.position.set(p[0], 1.1, p[1]); halos.add(h); });
+  halos.userData.m = m;
+})();
+/* pulsos de energia no cabo MT */
+var pulsos = new THREE.InstancedMesh(new THREE.SphereGeometry(0.6, 8, 6), new THREE.MeshBasicMaterial({ color: "#b9a9ff" }), 12); scene.add(pulsos);
+/* fumaça do CHP */
+var fumaca = [];
+(function () {
+  var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(235,235,235,.55)"); gr.addColorStop(1, "rgba(235,235,235,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  var tex = new THREE.CanvasTexture(c);
+  for (var i = 0; i < 10; i++) { var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.userData.t = i / 10; scene.add(s); fumaca.push(s); }
+})();
+
+// =====================================================================  VEÍCULOS (malhas)
+var CORES_CARRO = ["#d8dadc", "#2b2f36", "#9aa1a8", "#b52f2f"];
+function malha(tipo, cor, id) {
+  var g = tipo === "ev" ? MOD.carro({ ev: true }) : tipo === "carro" ? MOD.carro() : tipo === "moto" ? MOD.moto() : tipo === "onibus" ? MOD.onibus()
+    : tipo === "caminhao" ? MOD.caminhao() : tipo === "coleta" ? MOD.coleta(id, cor) : tipo === "fossa" ? MOD.fossa() : MOD.carro();
+  scene.add(g); return g;
+}
+function luzesFreio(m, freando) {
+  var l = m.userData.lant; if (!l) return;
+  l.emissiveIntensity = freando ? 3.2 : 0.15 + NOITE * 1.3;
+}
+
+// =====================================================================  TRÁFEGO DA AVENIDA (modelo IDM)
+/* faixas: sentido +1 (oeste → leste, lado sul), sentido −1 (leste → oeste, lado norte); faixa 0 = interna, 1 = junto ao meio-fio */
+var OFF = [2.0, 5.6];
+var veics = [], filasAv = { "1_0": [], "1_1": [], "-1_0": [], "-1_1": [] };
+var SJ = AV.projetar(DM.acesso[0][0], DM.acesso[0][1]).s;          // entrada da usina (sentido +1)
+var SE = AV.projetar(DM.acessoE[0][0], DM.acessoE[0][1]).s;        // entrada do eletroposto
+var STOP = { "1": S_CW - 3.8, "-1": AV.L - (SJ0 + 11) };            // linhas de retenção (s próprio de cada sentido)
+var FLUXO_H = [180, 120, 90, 80, 110, 280, 720, 1150, 1080, 820, 740, 760, 860, 800, 760, 840, 1050, 1220, 1120, 880, 660, 520, 380, 260]; // veíc/h por sentido
+function sOwn(dir, sAbs) { return dir > 0 ? sAbs : AV.L - sAbs; }
+function posAv(v) {
+  var sa = v.dir > 0 ? v.s : AV.L - v.s, a = AV.em(sa), off = v.dir * OFF[v.faixa];
+  return { x: a.x - Math.sin(a.ang) * off, z: a.z + Math.cos(a.ang) * off, ang: v.dir > 0 ? a.ang : a.ang + Math.PI };
+}
+function novoVeicAv(dir, faixa, tipo, extra) {
+  var cor = tipo === "onibus" ? (rnd() < .5 ? "#d9a21b" : "#2c6fb5") : tipo === "caminhao" ? ["#8b2f2f", "#2f5f8b", "#555"][Math.floor(rnd() * 3)] : CORES_CARRO[Math.floor(rnd() * CORES_CARRO.length)];
+  var m = extra && extra.mesh ? extra.mesh : malha(tipo, cor);
+  var v = { dir: dir, faixa: faixa, s: 0, vel: 11 + rnd() * 3, v0: tipo === "onibus" || tipo === "caminhao" ? 12 : tipo === "moto" ? 15.5 : 13.9 + rnd() * 1.5, L: m.userData.L, mesh: m, tipo: tipo, sair: null, agente: null };
+  if (extra) for (var k in extra) if (k !== "mesh") v[k] = extra[k];
+  veics.push(v); filasAv[dir + "_" + faixa].push(v); return v;
+}
+function removerAv(v, manterMalha) {
+  var p = posAv(v); v.mesh.position.set(p.x, 0.08, p.z); v.mesh.rotation.y = -p.ang;
+  veics.splice(veics.indexOf(v), 1); var f = filasAv[v.dir + "_" + v.faixa]; f.splice(f.indexOf(v), 1);
+  if (!manterMalha) { scene.remove(v.mesh); }
+}
+var proxChegada = { "1_0": 0, "1_1": 0, "-1_0": 0, "-1_1": 0 };
+function gerarTrafego(tH, dtH) {
+  var h = Math.floor(((tH % 24) + 24) % 24), q = FLUXO_H[h] * (diaSemana() >= 5 ? 0.7 : 1) / 2;
+  Object.keys(filasAv).forEach(function (k) {
+    proxChegada[k] -= dtH;
+    if (proxChegada[k] > 0) return;
+    var p = k.split("_"), dir = +p[0], fx = +p[1], fila = filasAv[k];
+    if (fila.some(function (v) { return v.s < 14; })) { proxChegada[k] = 1.5 / 3600; return; }
+    proxChegada[k] = exp(1 / q);
+    var r = rnd(), tipo = r < 0.07 ? "onibus" : r < 0.13 ? "caminhao" : r < 0.22 ? "moto" : "carro";
+    if (fx === 0 && (tipo === "onibus" || tipo === "caminhao")) tipo = "carro";
+    var v = novoVeicAv(dir, fx, tipo);
+    if (tipo === "onibus") { var pt = PONTOS.filter(function (q) { return q.dir === dir; })[0]; if (pt) v.ponto = { s: pt.sOwn, ref: pt, t: 0, feito: false }; }
+  });
+}
+function lacunaLivre(dir, sAbsRef, montante, jusante, exceto) {
+  /* verdadeiro se nenhum veículo do sentido dir estiver entre [ref − montante, ref + jusante] (no sentido do tráfego) */
+  for (var i = 0; i < veics.length; i++) {
+    var v = veics[i]; if (v.dir !== dir || v === exceto) continue;
+    var ds = v.s - sOwn(dir, sAbsRef);
+    if (ds < -8 && v.vel < 1.5) continue;            /* parado na fila do semáforo, longe: não conta */
+    if (ds > -montante && ds < jusante) return false;
+  }
+  return true;
+}
+function passoIDM(dt) {
+  Object.keys(filasAv).forEach(function (k) { filasAv[k].sort(function (a, b) { return b.s - a.s; }); });
+  Object.keys(filasAv).forEach(function (k) {
+    var f = filasAv[k];
+    for (var i = 0; i < f.length; i++) {
+      var v = f[i], lider = i > 0 ? f[i - 1] : null, gap = 1e9, dv = 0;
+      if (lider) { gap = lider.s - lider.L - v.s; dv = v.vel - lider.vel; }
+      var v0 = v.v0;
+      if (v.sair) {
+        var falta = v.sair.s - v.s;
+        if (falta < 60) v0 = Math.min(v0, 3 + falta * 0.12);
+        if (v.sair.parar && !v.sair.ok) { if (falta < gap) { gap = Math.max(falta, 0.01); dv = v.vel; } }
+      }
+      /* linha de retenção do semáforo */
+      var st = STOP[v.dir];
+      if (v.s < st && st - v.s < 90) {
+        var sa = sinalAv(), dist = st - v.s;
+        var parar = sa === "R" || (sa === "Y" && dist > v.vel * v.vel / 6 + 2);
+        if (parar && dist < gap) { gap = Math.max(dist - 0.5, 0.05); dv = v.vel; }
+      }
+      /* zona de conflito ocupada (veículo entrando/saindo da usina ou do eletroposto) */
+      for (var zk in ZONAS) { var zn = ZONAS[zk]; if (!zn.ocup) continue; var dz = sOwn(v.dir, zn.s) - v.s; if (dz > 3 && dz < 80) { var obz = dz - 10; if (obz < gap) { gap = Math.max(obz, 0.05); dv = v.vel; } } }
+      /* ônibus para no ponto (15–30 s) */
+      if (v.ponto && !v.ponto.feito) {
+        var dp = v.ponto.s - v.s;
+        if (dp < gap && dp > -1) { gap = Math.max(dp, 0.05); dv = v.vel; }
+        if (dp < 3.5 && v.vel < 0.5) { v.ponto.t += dt; if (v.ponto.t > 0.5 && !v.ponto.embarcou) { v.ponto.embarcou = true; embarque(v.ponto.ref); } if (v.ponto.t > 15 + rnd() * 15) v.ponto.feito = true; }
+      }
+      var s0 = 2, T = 1.3, a = 1.3, b = 2.2;
+      var sStar = s0 + Math.max(0, v.vel * T + v.vel * dv / (2 * Math.sqrt(a * b)));
+      var acc = a * (1 - Math.pow(v.vel / v0, 4) - Math.pow(sStar / Math.max(gap, 0.1), 2));
+      v.acc = acc; v.vel = Math.max(0, v.vel + acc * dt); v.s += v.vel * dt;
+    }
+  });
+  for (var j = veics.length - 1; j >= 0; j--) {
+    var w = veics[j];
+    if (w.sair) {
+      if (w.sair.parar && !w.sair.ok && w.s > w.sair.s - 6) w.sair.ok = w.sair.teste();
+      if (w.s >= w.sair.s - 0.5 && (!w.sair.parar || w.sair.ok)) { var cb = w.sair.cb; removerAv(w, true); cb(w); continue; }
+    }
+    if (w.s > AV.L - 2) { var fim = w.aoFim; removerAv(w, !!fim); if (fim) fim(w); }
+  }
+}
+
+// =====================================================================  AGENTES FORA DA AVENIDA (vias internas)
+var agentes = [];
+function Agente(mesh, pts, op) {
+  this.mesh = mesh; this.L = mesh.userData.L || 5; this.fila = []; this.op = op || {};
+  this.vel = 0; this.vmax = 6; this.y = 0.1; this.re = false; this.esperar = 0;
+  this.definir(pts, op);
+  agentes.push(this);
+}
+Agente.prototype.definir = function (pts, op) {
+  op = op || {};
+  this.path = new Caminho(pts); this.s = 0; this.re = !!op.re; this.vmax = op.vmax || 6; this.fim = op.fim || null; this.ignora = !!op.ignora;
+  if (this.re) { var a = this.path.em(0); this.angFix = op.angFix != null ? op.angFix : this.mesh.rotation.y; }
+};
+Agente.prototype.passo = function (dt) {
+  if (this.esperar > 0) { this.esperar -= dt; return; }
+  if (!this.path) return;
+  var bloq = false, me = this.path.em(this.s), dirx = Math.cos(me.ang), dirz = Math.sin(me.ang);
+  if (!this.ignora && !this.re) {
+    for (var i = 0; i < agentes.length; i++) {
+      var o = agentes[i]; if (o === this || o.oculto) continue;
+      var dx = o.mesh.position.x - me.x, dz = o.mesh.position.z - me.z, fr = dx * dirx + dz * dirz, la = Math.abs(-dx * dirz + dz * dirx);
+      if (fr > 0 && fr < this.L / 2 + o.L / 2 + 3 && la < 2.6) { bloq = true; break; }
+    }
+  }
+  /* evita travamentos: depois de 45 s parado, passa mesmo assim */
+  if (bloq) { this.bloqT = (this.bloqT || 0) + dt; if (this.bloqT > 45) bloq = false; } else this.bloqT = 0;
+  var alvo = bloq ? 0 : Math.min(this.vmax, 1 + (this.path.L - this.s) * 0.6);
+  this.vel += clamp(alvo - this.vel, -4 * dt, 2 * dt);
+  this.s += this.vel * dt;
+  if (this.s >= this.path.L - 0.05) {
+    this.s = this.path.L; var f = this.fim; this.path = this.path; this.vel = 0; this.fim = null; this.colocar();
+    if (f) f(this); return;
+  }
+  this.colocar();
+};
+Agente.prototype.colocar = function () {
+  if (!this.path) return;
+  var a = this.path.em(this.s), m = this.mesh;
+  var ang = this.re ? this.angFix : -a.ang;
+  if (!this.re) { var d = ang - m.rotation.y; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; m.rotation.y += d * 0.35; }
+  else m.rotation.y = ang;
+  var yAlvo = dentro([a.x, a.z], DM.loteU) ? ALT_U : dentro([a.x, a.z], DM.loteE) ? ALT_E : 0.08;
+  this.y += (yAlvo - this.y) * 0.25; m.position.set(a.x, this.y, a.z);
+  luzesFreio(m, this.vel < 0.4);
+};
+Agente.prototype.remover = function () { agentes.splice(agentes.indexOf(this), 1); };
+function ptsU(lista) { return lista.map(function (q) { return F(FU, q[0], q[1]); }); }
+function ptsE(lista) { return lista.map(function (q) { return F(FE, q[0], q[1]); }); }
+/* ponto na avenida (faixa externa) para conectar as entradas */
+function pontoAv(sAbs, dir, faixa) { var a = AV.em(sAbs), off = dir * OFF[faixa]; return [a.x - Math.sin(a.ang) * off, a.z + Math.cos(a.ang) * off]; }
+var ACESSO = DM.acesso.map(function (p) { return [p[0], p[1]]; });       // avenida → portão
+var ACESSO_E = DM.acessoE.map(function (p) { return [p[0], p[1]]; });     // avenida → entrada do eletroposto
+/* trechos do acesso: da avenida até a linha de retenção (boca) e dali até o portão (dentro) */
+var AC_C = new Caminho(ACESSO), AC_CORTE = 17, P_RET = AC_C.em(AC_CORTE);
+var ACESSO_BOCA = ACESSO.filter(function (p, i) { return AC_C.c[i] < AC_CORTE; }).concat([[P_RET.x, P_RET.z]]);
+var ACESSO_DENTRO = [[P_RET.x, P_RET.z]].concat(ACESSO.filter(function (p, i) { return AC_C.c[i] > AC_CORTE; }));
+/* zonas de conflito: enquanto um veículo entra ou sai, quem vem pela avenida para antes */
+var ZONAS = { usina: { s: SJ, ocup: 0 }, eletro: { s: SE, ocup: 0 } };
+function ocupar(z, d) { z.ocup = Math.max(0, z.ocup + d); }
+/* manobra de saída: da linha de retenção até a faixa da avenida; só então vira veículo da avenida */
+function entrarNaAvenida(ag, zona, boca, dir, tipo, extra, depois) {
+  var sIns = zona.s + dir * 14, pIns = pontoAv(sIns, dir, 1), pMeio = pontoAv(zona.s + dir * 4, dir, 1), p0 = ag.mesh.position;
+  ocupar(zona, 1);
+  ag.definir([[p0.x, p0.z]].concat(boca).concat([pMeio, pIns]), { vmax: 4.5, ignora: true, fim: function () {
+    ocupar(zona, -1); ag.remover();
+    var op = { mesh: ag.mesh, s: sOwn(dir, sIns), vel: 4 }; for (var k in extra) op[k] = extra[k];
+    var v = novoVeicAv(dir, 1, tipo, op); if (depois) depois(v);
+  } });
+}
+function faixaLivreInicio(dir, faixa) { return !filasAv[dir + "_" + faixa].some(function (v) { return v.s < 16; }); }
+
+// =====================================================================  ESTADO DA SIMULAÇÃO
+var S = {
+  t: 5.5, dia: 0, vel: 60, pausado: false,
+  gas: 0.55, bess: 0.6, chp: 0, fv: 0, carga_eletro: 0, carga_frota: 0, carga_planta: 0, rede: 0, flare: false, bess_p: 0,
+  hoje: null, serie: [], nuvem: 1
+};
+function zerarDia() {
+  S.hoje = { kg: 0, viagens: 0, km: 0, bio: 0, chp: 0, fv: 0, eletro: 0, frota: 0, planta: 0, exp: 0, imp: 0, recargas: 0, desist: 0, espera: 0, nEspera: 0, flare: 0 };
+  S.serie = []; S.nuvem = 0.78 + rnd() * 0.3;
+  LOJA.hoje = 0; LOJA.vendas = 0; LOJA.motoristas = 0; LOJA.avulsos = 0;
+}
+zerarDia();
+function diaSemana() { return S.dia % 7; }
+
+// =====================================================================  CAMINHÕES DE COLETA
+var CAMS = DM.setores.map(function (st, i) {
+  var mx = 0; st.paradas.forEach(function (p) { mx += p[1]; }); mx /= st.paradas.length;
+  var m = malha("coleta", COR_SET[i], "C" + (i + 1));
+  var slot = SLOTS[i], pos = F(FU, slot.u, 13);
+  m.position.set(pos[0], ALT_U, pos[1]); m.rotation.y = -Math.atan2(-FU.v[1], -FU.v[0]);
+  var c = { i: i, id: "C" + (i + 1), st: st, cor: COR_SET[i], mesh: m, soc: 0.95, kg: 0, estado: "patio", viagem: 0, sentido: mx > 0 ? 1 : -1,
+    rota: null, ag: null, txt: "No pátio, carregando", prox: null, kmDia: 0, paradasFeitas: 0 };
+  c.ag = new Agente(m, [pos, pos], {}); c.ag.y = ALT_U; c.ag.path = null;
+  return c;
+});
+function horariosSaida(c) {
+  var ds = diaSemana(); if (ds === 6) return [];
+  var base = 6 + c.i * 0.07;
+  if (ds === 5) return [base];
+  return c.st.v >= 2 ? [base, null] : [base];
+}
+function planoDia() { CAMS.forEach(function (c) { c.saidas = horariosSaida(c); c.viagem = 0; c.kmDia = 0; }); }
+planoDia();
+function duracaoViagem(c) {
+  var km = c.st.km / c.st.v, par = c.st.paradas.length / c.st.v;
+  return { km: km, paradas: Math.round(par), h: km / P.v_media_rota + par * P.min_parada / 60 };
+}
+function sairPatio(c) {
+  c.estado = "saindo"; c.txt = "Saindo para o " + c.st.nome.split(" – ")[1];
+  var slot = SLOTS[c.i];
+  c.ag.definir(ptsU([[slot.u, 13], [slot.u, 27]]), { re: true, vmax: 2, angFix: c.mesh.rotation.y, fim: function () {
+    c.ag.definir(ptsU([[slot.u, 27], [142, 27], [142, 0]]).concat(ACESSO_DENTRO.slice().reverse()), { vmax: 7, fim: function () { entrarAvenida(c); } });
+  } });
+}
+function entrarAvenida(c) {
+  c.estado = "aguardando"; c.txt = "Aguardando o verde no semáforo do acesso";
+  var dir = c.sentido;
+  var teste = function () { return sinalAc() === "G" && faseSinal() < 57 && lacunaLivre(1, SJ, 30, 16) && lacunaLivre(-1, SJ, 30, 16) && !ZONAS.usina.ocup; };
+  var tentar = function () {
+    if (!teste()) { setTimeoutSim(tentar, 1); return; }
+    c.estado = "manobra"; c.txt = "Entrando na Av. João XXIII";
+    entrarNaAvenida(c.ag, ZONAS.usina, ACESSO_BOCA.slice().reverse(), dir, "coleta", { v0: 12, aoFim: function () { partirRota(c); } }, function (v) { c.estado = "avenida"; c.txt = "Na Av. João XXIII"; c.veic = v; });
+  };
+  tentar();
+}
+function partirRota(c) {
+  c.mesh.visible = false; c.estado = "rota"; c.veic = null;
+  var d = duracaoViagem(c), k = c.viagem;
+  var ini = S.t, n = c.st.paradas.length, metade = Math.ceil(n / c.st.v), lista = c.st.paradas.slice(k * metade, (k + 1) * metade);
+  c.rota = { ini: ini, fim: ini + d.h, km: d.km, lista: lista, kgAlvo: c.st.kg / c.st.v * (diaSemana() === 5 ? 0.6 : 1) * (0.9 + rnd() * 0.2) };
+  c.kg = 0; c.txt = "Em rota – " + c.st.nome.split(" – ")[1];
+}
+function atualizarRota(c) {
+  var r = c.rota, f = clamp((S.t - r.ini) / (r.fim - r.ini), 0, 1);
+  var nAtual = Math.min(r.lista.length, Math.floor(f * 1.08 * r.lista.length));
+  c.kg = r.kgAlvo * Math.min(1, nAtual / r.lista.length); c.paradasFeitas = nAtual;
+  c.prox = r.lista[Math.min(nAtual, r.lista.length - 1)];
+  c.socRota = c.socIni == null ? null : null;
+  if (f >= 1) voltarRota(c);
+}
+function voltarRota(c) {
+  var r = c.rota; c.kg = r.kgAlvo; c.soc = Math.max(0.08, c.soc - r.km * P.cam_kwh_km / P.cam_bat); c.kmDia += r.km; S.hoje.km += r.km;
+  c.estado = "voltando"; c.txt = "Voltando com " + fmt(c.kg / 1000, 2) + " t"; c.mesh.visible = true; c.rota = null; c.prox = null;
+  var dir = -c.sentido;  /* volta no sentido oposto ao da saída */
+  if (!faixaLivreInicio(dir, 1)) { c.mesh.visible = false; c.txt = "Chegando à Av. João XXIII"; setTimeoutSim(function () { voltarRota2(c, dir); }, 3); return; }
+  voltarRota2(c, dir);
+}
+function voltarRota2(c, dir) {
+  if (!faixaLivreInicio(dir, 1)) { setTimeoutSim(function () { voltarRota2(c, dir); }, 3); return; }
+  c.mesh.visible = true; c.txt = "Voltando com " + fmt(c.kg / 1000, 2) + " t";
+  var v = novoVeicAv(dir, 1, "coleta", { mesh: c.mesh, s: 0, vel: 11, v0: 12 });
+  v.sair = { s: sOwn(dir, SJ), parar: true, ok: false,
+    teste: function () { return (dir > 0 || lacunaLivre(1, SJ, 80, 12)) && !ZONAS.usina.ocup; },
+    cb: function () { chegarUsina(c, dir); } };
+  c.veic = v;
+}
+function chegarUsina(c, dir) {
+  c.veic = null; c.estado = "entrando"; c.txt = "Entrando na usina";
+  var p0 = c.mesh.position, ini = [p0.x, p0.z];
+  ocupar(ZONAS.usina, 1);
+  c.ag = new Agente(c.mesh, [ini].concat(ACESSO_BOCA), { vmax: 5, ignora: true, fim: function () { ocupar(ZONAS.usina, -1); chegarUsina2(c); } });
+}
+function chegarUsina2(c) {
+  c.ag.definir(ACESSO_DENTRO.concat(ptsU([[142, 6], [142, 27], [18, 27]])), { vmax: 7, fim: function () {
+    c.estado = "balança"; c.txt = "Pesando na balança"; c.ag.esperar = 90 / 3600 * 3600;
+    setTimeoutSim(function () {
+      c.ag.definir(ptsU([[18, 27], [2, 27], [2, 65], [29, 65], [29, 80]]), { vmax: 4, fim: function () {
+        c.estado = "descarga"; c.txt = "Descarregando no galpão de recepção"; galpao.ocup = c;
+        setTimeoutSim(function () {
+          S.hoje.kg += c.kg; S.hoje.viagens++; recepcao.estoque += c.kg; c.kg = 0; c.viagem++;
+          c.estado = "manobra"; c.txt = "Saindo do galpão";
+          c.ag.definir(ptsU([[29, 80], [29, 65]]), { re: true, vmax: 2, angFix: c.mesh.rotation.y, fim: function () {
+            galpao.ocup = null;
+            var slot = SLOTS[c.i];
+            c.ag.definir(ptsU([[29, 65], [120, 65], [120, 27], [slot.u, 27], [slot.u, 13]]), { vmax: 5, fim: function () {
+              c.estado = "patio"; c.txt = "No pátio, carregando"; c.ag.path = null; c.chegada = S.t;
+              if (c.saidas && c.viagem < c.saidas.length && c.saidas[c.viagem] == null) c.saidas[c.viagem] = Math.max(S.t + 0.75, 11.25 + c.i * 0.1);
+            } });
+          } });
+        }, 15 * 60);
+      } });
+    }, 90);
+  } });
+}
+/* temporizadores no relógio simulado (segundos) */
+var timers = [];
+function setTimeoutSim(fn, seg) { timers.push({ t: S.tAbs + seg / 3600, fn: fn }); }
+var galpao = { ocup: null }, recepcao = { estoque: 0 };
+
+// =====================================================================  ELETROPOSTO (recarga pública)
+var CHEG_EV = [0.3, 0.2, 0.1, 0.1, 0.2, 0.6, 1.5, 2.4, 2.8, 3, 3.3, 3.8, 4.4, 4.1, 3.6, 3.4, 3.8, 4.6, 5, 4.4, 3.4, 2.4, 1.4, 0.7]; // EV/h
+var proxEV = 0, evs = [];
+function gerarEV(dtH) {
+  proxEV -= dtH; if (proxEV > 0) return;
+  var h = Math.floor(((S.t % 24) + 24) % 24); proxEV = exp(1 / (CHEG_EV[h] * (diaSemana() >= 5 ? 0.85 : 1)));
+  var dir = rnd() < 0.5 ? 1 : -1;
+  var ev = { necessidade: 10 + rnd() * 24, entregue: 0, estado: "vindo", t0: null };
+  var v = novoVeicAv(dir, 1, "ev", { s: 0 });
+  ev.veic = v; v.ev = ev;
+  v.sair = { s: sOwn(dir, SE), parar: true, ok: false,
+    teste: function () { return (dir > 0 || lacunaLivre(1, SE, 70, 10)) && !ZONAS.eletro.ocup; },
+    cb: function (w) { entrarEletroposto(ev, w); } };
+  /* se o eletroposto estiver lotado ao se aproximar, o motorista desiste e segue */
+  v.decidir = function () { var livres = VAGAS.filter(function (q) { return !q.ev && !q.reservada; }).length, fila = FILA.filter(function (q) { return q.ev; }).length; if (!livres && fila >= FILA.length) { v.sair = null; S.hoje.desist++; evs.splice(evs.indexOf(ev), 1); } };
+  evs.push(ev);
+}
+function entrarEletroposto(ev, w) {
+  ev.veic = null; ev.estado = "entrando"; ev.mesh = w.mesh; ev.tChegada = S.t;
+  var p = w.mesh.position;
+  ocupar(ZONAS.eletro, 1);
+  ev.ag = new Agente(w.mesh, [[p.x, p.z]].concat(ACESSO_E), { vmax: 4, ignora: true, fim: function () { ocupar(ZONAS.eletro, -1); irParaVaga(ev); } });
+}
+function irParaVaga(ev) {
+  var livre = VAGAS.filter(function (q) { return !q.ev && !q.reservada; })[0];
+  if (livre) {
+    livre.reservada = ev; ev.vaga = livre; ev.estado = "estacionando";
+    ev.ag.definir(ptsE([[15, 0.5], [15, 13], [livre.u, 13]]).concat([livre.p]), { vmax: 3, fim: function () { iniciarRecarga(ev); } });
+  } else {
+    var f = FILA.filter(function (q) { return !q.ev; })[0];
+    if (!f) { sairEletroposto(ev, true); return; }
+    f.ev = ev; ev.fila = f; ev.estado = "fila";
+    ev.ag.definir(ptsE([[15, 0.5], [15, 13], [15, 21]]).concat([f.p]), { vmax: 3, fim: function () { ev.ag.path = null; } });
+  }
+}
+function iniciarRecarga(ev) {
+  var q = ev.vaga; q.reservada = null; q.ev = ev; ev.estado = "carregando"; ev.ag.path = null; ev.t0 = S.t;
+  ev.mesh.rotation.y = -Math.atan2(-FE.v[1], -FE.v[0]); var pq = q.p; ev.mesh.position.x = pq[0]; ev.mesh.position.z = pq[1];
+  var esp = (S.t - ev.tChegada) * 60; S.hoje.espera += esp; S.hoje.nEspera++;
+  if (lojaAberta() && rnd() < 0.8) motoristaSai(ev);
+}
+function sairEletroposto(ev, desistiu) {
+  ev.estado = "saindo";
+  var q = ev.vaga; if (q) { q.ev = null; }
+  var p = ev.mesh.position;
+  var fim = function () {
+    var dir = rnd() < 0.5 ? 1 : -1;
+    var tentar = function () {
+      var ok = lacunaLivre(1, SE, 70, 14) && (dir > 0 || lacunaLivre(-1, SE, 70, 14)) && !ZONAS.eletro.ocup && !ZONAS.usina.ocup;
+      if (!ok) { setTimeoutSim(tentar, 1.5); return; }
+      ev.estado = "fora";
+      entrarNaAvenida(ev.ag, ZONAS.eletro, ACESSO_E.slice().reverse(), dir, "ev", {}, function () { evs.splice(evs.indexOf(ev), 1); });
+    };
+    tentar();
+  };
+  var volta = ptsE([[15, 13], [15, 1.5]]);
+  if (q) ev.ag.definir([[p.x, p.z], q.corr], { re: true, vmax: 1.6, angFix: ev.mesh.rotation.y, fim: function () { ev.ag.definir([q.corr].concat(volta), { vmax: 4, fim: fim }); } });
+  else ev.ag.definir([[p.x, p.z]].concat(volta), { vmax: 4, fim: fim });
+  ev.vaga = null;
+  /* chama o primeiro da fila */
+  var prim = FILA.filter(function (f) { return f.ev; })[0];
+  if (prim && q) { var e2 = prim.ev; prim.ev = null; e2.fila = null; q.reservada = e2; e2.vaga = q; e2.estado = "estacionando"; var pp = e2.mesh.position;
+    e2.ag.definir([[pp.x, pp.z], q.corr, q.p], { vmax: 2.5, fim: function () { iniciarRecarga(e2); } }); }
+}
+
+// =====================================================================  CAMINHÃO LIMPA-FOSSA (digestato)
+var fossa = { estado: "fora" };
+function chamarFossa() {
+  var m = malha("fossa"); fossa = { estado: "vindo", mesh: m };
+  var v = novoVeicAv(1, 1, "fossa", { mesh: m, s: 0, vel: 10, v0: 12 });
+  v.sair = { s: SJ, parar: true, ok: false, teste: function () { return !ZONAS.usina.ocup; }, cb: function () {
+    fossa.estado = "entrando"; var p = m.position;
+    ocupar(ZONAS.usina, 1);
+    fossa.ag = new Agente(m, [[p.x, p.z]].concat(ACESSO_BOCA), { vmax: 5, ignora: true, fim: function () { ocupar(ZONAS.usina, -1); fossa.ag.definir(ACESSO_DENTRO.concat(ptsU([[142, 6], [142, 27], [120, 27], [120, 58], [86, 58]])), { vmax: 6, fim: fossaChegou }); } });
+  } };
+}
+function fossaChegou() {
+  var m = fossa.mesh;
+  {
+      fossa.estado = "carregando digestato";
+      setTimeoutSim(function () {
+        fossa.estado = "saindo";
+        fossa.ag.definir(ptsU([[86, 58], [100, 58], [100, 65], [120, 65], [120, 27], [142, 27], [142, 0]]).concat(ACESSO_DENTRO.slice().reverse()), { vmax: 6, fim: function () {
+          var t = function () {
+            if (!(sinalAc() === "G" && faseSinal() < 57 && lacunaLivre(1, SJ, 30, 16) && !ZONAS.usina.ocup)) { setTimeoutSim(t, 1); return; }
+            entrarNaAvenida(fossa.ag, ZONAS.usina, ACESSO_BOCA.slice().reverse(), 1, "fossa", { v0: 12 }, function () { fossa.estado = "fora"; });
+          };
+          t();
+        } });
+      }, 35 * 60);
+  }
+}
+
+// =====================================================================  ENERGIA E GÁS
+function fvKW(t) {
+  var h = ((t % 24) + 24) % 24; if (h < 5.6 || h > 18.6) return 0;
+  var x = Math.sin(Math.PI * (h - 5.6) / 13);
+  return P.fv_kwp * 0.555 * Math.pow(x, 1.25) * S.nuvem * (0.93 + 0.07 * Math.sin(t * 7.3) * Math.sin(t * 2.1));
+}
+function passoEnergia(dtH) {
+  var h = ((S.t % 24) + 24) % 24;
+  /* biogás: produção quase constante (digestores amortecem a alimentação) */
+  var prod = P.bio_nm3_h * (1 + 0.04 * Math.sin(S.t * 0.7));
+  /* despacho do CHP: segue o nível do gasômetro e reforça no pico da noite */
+  var alvo = (h >= 17 && h < 22) ? 0.35 : (h >= 22 || h < 5) ? 0.6 : 0.5;
+  var pChp = P.chp_bruto_med * (1 + 1.6 * (S.gas - alvo));
+  if (h >= 17 && h < 22) pChp += 6;
+  pChp = clamp(pChp, 60, P.chp_kw);
+  if (S.gas < 0.06) pChp = 0;
+  S.chp = S.chp + (pChp - S.chp) * Math.min(1, dtH * 6);
+  var cons = S.chp * P.nm3_por_kwh;
+  S.gas += (prod - cons) * dtH / P.gas_m3;
+  S.flare = S.gas > 0.97; if (S.flare) { S.hoje.flare += (S.gas - 0.97) * P.gas_m3; S.gas = 0.97; }
+  S.gas = clamp(S.gas, 0, 1);
+  S.fv = fvKW(S.t);
+  /* cargas */
+  var eletro = 0; VAGAS.forEach(function (q) { if (q.ev && q.ev.estado === "carregando") { var e = q.ev; if (e.pronto) return; var p = e.entregue / e.necessidade > 0.9 ? P.kw_vaga * 0.5 : P.kw_vaga; eletro += p; e.entregue += p * dtH; if (e.entregue >= e.necessidade) { S.hoje.recargas++; if (e.motorista) { e.pronto = true; chamarMotorista(e); } else sairEletroposto(e); } } });
+  var frota = 0; CAMS.forEach(function (c) { if (c.estado === "patio" && c.soc < 0.999) { var p = c.soc > 0.9 ? P.cam_dc_kw * 0.4 : P.cam_dc_kw; frota += p; c.soc = Math.min(1, c.soc + p * dtH / P.cam_bat); } });
+  var planta = P.aux_kw * 0.8 + (galpao.ocup ? 30 : 0) + (h >= 6 && h < 18 ? 6 : 0);
+  S.carga_eletro = eletro; S.carga_frota = frota; S.carga_planta = planta;
+  var saldo = S.chp + S.fv - eletro - frota - planta, pb = 0;
+  if (saldo > 0) { pb = Math.min(saldo, P.bess_kw, (1 - S.bess) * P.bess_kwh / dtH); }
+  else { pb = -Math.min(-saldo, P.bess_kw, (S.bess - 0.1) * P.bess_kwh / dtH); if (h >= 9 && h < 16 && saldo > -20) pb = Math.max(pb, 0); }
+  pb = Math.max(pb, -P.bess_kw);
+  S.bess = clamp(S.bess + pb * (pb > 0 ? 0.96 : 1 / 0.96) * dtH / P.bess_kwh, 0, 1); S.bess_p = pb;
+  S.rede = saldo - pb;   /* + exporta, − importa */
+  var H = S.hoje;
+  H.bio += prod * dtH; H.chp += S.chp * dtH; H.fv += S.fv * dtH; H.eletro += eletro * dtH; H.frota += frota * dtH; H.planta += planta * dtH;
+  if (S.rede > 0) H.exp += S.rede * dtH; else H.imp += -S.rede * dtH;
+}
+
+// =====================================================================  PEDESTRES, CICLISTAS E TRABALHADORES
+var NOITE = 0;
+var pedes = [], ciclistas = [], trabalhadores = [];
+var LADOS = { S: { off: [11.7, 12.9], borda: 8.95 }, N: { off: [-9.5, -10.8], borda: -8.95 } };
+var JAN = 430;
+var PED_H = [4, 2, 1, 1, 3, 12, 45, 70, 62, 46, 40, 48, 60, 52, 45, 50, 66, 76, 60, 42, 30, 18, 10, 6];
+var CIC_H = [1, 0.5, 0.3, 0.3, 1, 6, 18, 26, 20, 12, 10, 11, 14, 12, 11, 13, 20, 28, 22, 14, 9, 5, 3, 2];
+var proxPed = { "S1": 0, "S-1": 0, "N1": 0, "N-1": 0 }, proxCic = { "1": 0, "-1": 0 }, proxEsp = 0;
+var FATOR_PED = movel ? 0.55 : 1;
+function novoPed(lado, dir, s0, cruza) {
+  var m = MOD.pessoa(); scene.add(m);
+  var p = { lado: lado, dir: dir, s: s0, vel: 1.1 + rnd() * 0.5, mesh: m, fase: rnd() * 6, mov: 0, estado: "andando",
+    off: LADOS[lado].off[dir > 0 ? 0 : 1] + (rnd() - 0.5) * 0.5 };
+  p.cruza = cruza != null ? cruza : (rnd() < 0.35 && (dir > 0 ? s0 < S_CW : s0 > S_CW));
+  pedes.push(p); return p;
+}
+function removerPed(p) { scene.remove(p.mesh); pedes.splice(pedes.indexOf(p), 1); }
+function gerarPedestres(dtH) {
+  var h = Math.floor(((S.t % 24) + 24) % 24), fds = diaSemana() >= 5 ? 0.75 : 1;
+  ["S", "N"].forEach(function (lado) { [1, -1].forEach(function (dir) {
+    var k = lado + dir; proxPed[k] -= dtH; if (proxPed[k] > 0) return;
+    proxPed[k] = exp(1 / Math.max(0.3, PED_H[h] * fds * FATOR_PED));
+    novoPed(lado, dir, dir > 0 ? SJ0 - JAN : SJ0 + JAN);
+  }); });
+  [1, -1].forEach(function (dir) {
+    proxCic[dir] -= dtH; if (proxCic[dir] > 0) return; proxCic[dir] = exp(1 / Math.max(0.2, CIC_H[h] * fds));
+    var m = MOD.ciclista(); scene.add(m);
+    ciclistas.push({ dir: dir, s: dir > 0 ? SJ0 - JAN : SJ0 + JAN, vel: 3.8 + rnd() * 1.8, mesh: m, fase: rnd() * 6, mov: 0, off: dir > 0 ? 9.0 : 10.0 });
+  });
+  /* gente esperando nos pontos de ônibus */
+  proxEsp -= dtH; if (proxEsp <= 0) { proxEsp = exp(1 / (PED_H[h] * 0.25 + 0.2));
+    var pt = PONTOS[Math.floor(rnd() * PONTOS.length)];
+    if (pt.esperando.length < 5) { var m2 = MOD.pessoa(); scene.add(m2); MOD.parado(m2); var q = ptAv(pt.s - 2.5 + pt.esperando.length * 1.1, pt.dir > 0 ? 12.3 : -10.0); m2.position.set(q[0], 0.2, q[1]); m2.rotation.y = Math.PI / 2 - (q[2] + (pt.dir > 0 ? -Math.PI / 2 : Math.PI / 2)); pt.esperando.push(m2); } }
+}
+function embarque(pt) {
+  pt.esperando.forEach(function (m) { scene.remove(m); }); pt.esperando = [];
+  var n = Math.floor(rnd() * 3); for (var i = 0; i < n; i++) novoPed(pt.dir > 0 ? "S" : "N", rnd() < 0.5 ? 1 : -1, pt.s + (rnd() - 0.5) * 4, false);
+}
+function passoPedestres(dt) {
+  var ps = sinalPed();
+  for (var i = pedes.length - 1; i >= 0; i--) {
+    var p = pedes[i], L = LADOS[p.lado];
+    if (p.estado === "andando") {
+      var antes = p.s; p.s += p.dir * p.vel * dt; p.mov += p.vel * dt;
+      var alvoOff = L.off[p.dir > 0 ? 0 : 1]; p.off += clamp(alvoOff - p.off, -0.8 * dt, 0.8 * dt);
+      if (p.cruza && (antes - S_CW) * (p.s - S_CW) <= 0) { p.estado = "esperando"; p.s = S_CW + (rnd() - 0.5) * 2.6; }
+      if (p.s < SJ0 - JAN - 5 || p.s > SJ0 + JAN + 5) removerPed(p);
+    } else if (p.estado === "esperando") {
+      var d0 = L.borda - p.off, st = clamp(d0, -1.2 * dt, 1.2 * dt); p.off += st; p.mov += Math.abs(st);
+      if (ps === "G" && Math.abs(d0) < 0.3) { p.estado = "atravessando"; p.offDest = -L.borda; }
+    } else if (p.estado === "atravessando") {
+      var d1 = p.offDest - p.off, st1 = clamp(d1, -1.4 * dt, 1.4 * dt); p.off += st1; p.mov += Math.abs(st1);
+      if (Math.abs(d1) < 0.05) { p.lado = p.lado === "S" ? "N" : "S"; p.dir = rnd() < 0.5 ? 1 : -1; p.cruza = false; p.estado = "andando"; }
+    }
+  }
+  ciclistas.sort(function (a, b) { return a.dir * (b.s - a.s); });
+  for (var j = ciclistas.length - 1; j >= 0; j--) {
+    var c = ciclistas[j], v = c.vel;
+    for (var k = 0; k < ciclistas.length; k++) { var o = ciclistas[k]; if (o === c || o.dir !== c.dir) continue; var gp = (o.s - c.s) * c.dir; if (gp > 0 && gp < 5) v = Math.min(v, o.vel * 0.9); }
+    c.s += c.dir * v * dt; c.mov += v * dt;
+    if (c.s < SJ0 - JAN - 5 || c.s > SJ0 + JAN + 5) { scene.remove(c.mesh); ciclistas.splice(j, 1); }
+  }
+  /* trabalhadores na usina (turno diurno) */
+  var hh = ((S.t % 24) + 24) % 24, turno = hh >= 6.5 && hh < 17.5;
+  trabalhadores.forEach(function (w) { w.mesh.visible = turno; if (!turno) return; w.s = (w.s + w.vel * dt) % w.cam.L; w.mov += w.vel * dt; });
+}
+(function () {
+  var rotas = [[[36, 19], [36, 30], [110, 30], [110, 62], [36, 62], [36, 30]], [[70, 19], [70, 30], [4.5, 30], [4.5, 62], [26, 62]], [[60, 30], [118, 30], [118, 62], [60, 62], [60, 30]]];
+  rotas.forEach(function (r, i) {
+    var pts = r.map(function (q) { return F(FU, q[0], q[1]); }); pts = pts.concat(pts.slice(0, -1).reverse());
+    var m = MOD.pessoa({ camisa: "#f28c1c", capacete: "#f5f5f5" }); scene.add(m);
+    trabalhadores.push({ cam: new Caminho(pts), s: i * 37, vel: 0.9 + i * 0.12, mesh: m, fase: 0, mov: 0 });
+  });
+})();
+// ---- clientes da loja de conveniência (motoristas em recarga e pedestres da calçada)
+var clientes = [], proxAvulso = 0;
+var ANG_U = Math.atan2(FE.u[1], FE.u[0]), ANG_V = Math.atan2(FE.v[1], FE.v[0]);
+var FILA_LOJA = [[10.3, 33.0], [8.9, 32.3], [8.9, 30.9], [8.9, 29.5]], PE_LOJA = [[4.2, 28.7], [5.6, 28.7], [11.6, 28.7], [12.2, 30.2]];
+function novoCliente(pts, tipo) { var m = MOD.pessoa(); scene.add(m); var c = { mesh: m, tipo: tipo, mov: 0, fase: 0, espera: 0, pose: "anda" }; clientes.push(c); mover(c, pts); return c; }
+function mover(c, ptsUV, fim, ini) {
+  var p0 = ini || [c.mesh.position.x, c.mesh.position.z];
+  c.cam = new Caminho([p0].concat(ptsUV.map(function (q) { return q.length === 2 && q.mundo ? q : pLoja(q[0], q[1]); }))); c.s = 0; c.fim = fim || null; c.pose = "anda"; c.vel = 1.15 + rnd() * 0.25;
+}
+function removerCliente(c) { scene.remove(c.mesh); clientes.splice(clientes.indexOf(c), 1); var i = LOJA.fila.indexOf(c); if (i >= 0) LOJA.fila.splice(i, 1); }
+var PORTA_FORA = [7.5, 25.4], PORTA_DENTRO = [7.5, 28.7];
+function entrarNaLoja(c) {
+  LOJA.fila.push(c); var k = Math.min(LOJA.fila.length - 1, FILA_LOJA.length - 1);
+  mover(c, [PORTA_DENTRO, FILA_LOJA[k]], function () { c.pose = "fila"; c.olhar = ANG_V; });
+}
+function andarFila() {
+  LOJA.fila.forEach(function (c, i) { if (c.pose === "fila" || c.pose === "anda") { var alvo = FILA_LOJA[Math.min(i, FILA_LOJA.length - 1)], p = pLoja(alvo[0], alvo[1]); if (c.pose === "fila" && Math.hypot(c.mesh.position.x - p[0], c.mesh.position.z - p[1]) > 0.4) mover(c, [alvo], function () { c.pose = "fila"; c.olhar = ANG_V; }); } });
+}
+function atenderLoja(dt) {
+  var c = LOJA.fila[0];
+  if (!c || c.pose !== "fila") return;
+  if (!c.atend) { c.atend = 50 + rnd() * 110; }
+  c.atend -= dt;
+  if (c.atend > 0) return;
+  LOJA.fila.shift(); LOJA.hoje++; LOJA.vendas += 9 + rnd() * 32; c.atend = 0; andarFila();
+  if (c.tipo === "motorista") esperarRecarga(c); else sairDaLoja(c);
+}
+function motoristaSai(ev) {
+  var q = ev.vaga, u = q.u - 1.35;
+  var c = novoCliente([[u, 14.2], [7.5, 18.8], PORTA_FORA], "motorista"); c.ev = ev; ev.motorista = c; LOJA.motoristas++;
+  var ini = pLoja(u, 7.4); c.mesh.position.set(ini[0], ALT_E, ini[1]); mover(c, [[u, 14.2], [7.5, 18.8], PORTA_FORA], function () { entrarNaLoja(c); }, ini);
+}
+function esperarRecarga(c) {
+  var mesa = LOJA.mesas.filter(function (m) { return !m.ocup; })[0];
+  if (mesa && rnd() < 0.7) { mesa.ocup = c; c.mesa = mesa; mover(c, [PORTA_DENTRO, PORTA_FORA, [mesa.u, mesa.v + 1.1], [mesa.u, mesa.v]], function () { c.pose = "sentado"; c.olhar = mesa.olha > 0 ? ANG_U : ANG_U + Math.PI; }); }
+  else { var pe = PE_LOJA[Math.floor(rnd() * PE_LOJA.length)]; mover(c, [pe], function () { c.pose = "parado"; c.olhar = ANG_V + Math.PI; }); }
+  c.aguardando = true;
+}
+function chamarMotorista(ev) {
+  var c = ev.motorista; if (!c || c.voltando) return;
+  if (c.pose === "fila" || c.atend) return;   /* termina a compra primeiro */
+  c.voltando = true; c.aguardando = false;
+  if (c.mesa) { c.mesa.ocup = null; c.mesa = null; }
+  var u = ev.vaga ? ev.vaga.u - 1.35 : 7.5, dentro = pLoja(PORTA_DENTRO[0], PORTA_DENTRO[1]), estaDentro = c.mesh.position.distanceTo(new THREE.Vector3(dentro[0], c.mesh.position.y, dentro[1])) < 6;
+  mover(c, (estaDentro ? [PORTA_DENTRO] : []).concat([PORTA_FORA, [7.5, 18.8], [u, 14.2], [u, 7.4]]), function () {
+    removerCliente(c); ev.motorista = null;
+    if (ev.pronto && ev.estado === "carregando") sairEletroposto(ev);
+  });
+}
+function sairDaLoja(c) {
+  mover(c, [PORTA_DENTRO, PORTA_FORA, [1, 25.4], [1, 0.5], [1, -2.2]], function () {
+    var p = c.mesh.position, pr = AV.projetar(p.x, p.z); removerCliente(c); novoPed("S", rnd() < 0.5 ? 1 : -1, pr.s, false);
+  });
+}
+function passoClientes(dt) {
+  var h = ((S.t % 24) + 24) % 24;
+  /* pedestres da calçada que entram para comprar */
+  if (lojaAberta()) { proxAvulso -= dt / 3600; if (proxAvulso <= 0) { proxAvulso = exp(1 / (0.8 + PED_H[Math.floor(h)] * 0.035));
+    var ent = pLoja(1, -2.2); var c = novoCliente([[1, 0.5], [1, 25.4], PORTA_FORA], "avulso"); LOJA.avulsos++;
+    c.mesh.position.set(ent[0], 0.2, ent[1]); mover(c, [[1, 0.5], [1, 25.4], PORTA_FORA], function () { entrarNaLoja(c); }, ent); } }
+  clientes.forEach(function (c) {
+    if (c.cam && c.pose === "anda") { c.s += c.vel * dt; c.mov += c.vel * dt; if (c.s >= c.cam.L) { c.s = c.cam.L; var f = c.fim; c.fim = null; if (f) f(c); else c.pose = "parado"; } }
+    if (c.tipo === "motorista" && c.aguardando && c.ev && (c.ev.pronto || c.ev.entregue / c.ev.necessidade > 0.88)) chamarMotorista(c.ev);
+  });
+  atenderLoja(dt);
+  /* loja fechando: quem está dentro sai */
+  if (!lojaAberta()) clientes.forEach(function (c) { if (c.tipo === "avulso" && c.pose !== "anda") sairDaLoja(c); });
+}
+function desenharClientes(dtReal) {
+  clientes.forEach(function (c) {
+    var m = c.mesh, a = c.cam ? c.cam.em(c.s) : null; if (!a) return;
+    var naLoja = dentro([a.x, a.z], DM.loteE), y = naLoja ? ALT_E : 0.2;
+    if (c.pose === "anda") { m.position.set(a.x, y, a.z); m.rotation.y = Math.PI / 2 - a.ang; c.fase += Math.min(c.mov, dtReal * 1.6) * 4.2; MOD.andar(m, c.fase); m.userData.corpo.position.y = m.userData.alt; }
+    else if (c.pose === "sentado") { var u = m.userData; m.position.set(a.x, y - (u.alt - 0.5), a.z); m.rotation.y = Math.PI / 2 - c.olhar; u.pernas.forEach(function (pp) { pp.coxa.rotation.x = -1.45; pp.canela.rotation.x = 1.45; }); u.bracos.forEach(function (b) { b.rotation.x = -0.5; }); }
+    else { m.position.set(a.x, y, a.z); if (c.olhar != null) m.rotation.y = Math.PI / 2 - c.olhar; MOD.parado(m); }
+    c.mov = 0;
+  });
+  /* portas automáticas abrem quando alguém está perto */
+  var pd = pLoja(7.5, 27), perto = clientes.some(function (c) { return Math.hypot(c.mesh.position.x - pd[0], c.mesh.position.z - pd[1]) < 2.6; });
+  LOJA.abre = (LOJA.abre || 0) + ((perto ? 1 : 0) - (LOJA.abre || 0)) * Math.min(1, dtReal * 5);
+  LOJA.portaFolhas[0].position.x = 7.0 - LOJA.abre * 0.95; LOJA.portaFolhas[1].position.x = 8.0 + LOJA.abre * 0.95;
+}
+var vCam = new THREE.Vector3();
+function desenharPessoas(dtReal) {
+  vCam.copy(camera.position);
+  var lim = movel ? 260 : 420, maxPasso = dtReal * 1.6;
+  pedes.forEach(function (p) {
+    var q = ptAv(p.s, p.off), m = p.mesh;
+    var perto = Math.hypot(q[0] - vCam.x, q[1] - vCam.z) < lim + vCam.y; m.visible = perto;
+    if (!perto) { p.mov = 0; return; }
+    var cruz = p.estado === "atravessando";
+    var head = cruz ? q[2] + (p.offDest > p.off ? Math.PI / 2 : -Math.PI / 2) : q[2] + (p.dir > 0 ? 0 : Math.PI);
+    m.position.set(q[0], Math.abs(p.off) < 8.3 ? 0.09 : 0.2, q[1]); m.rotation.y = Math.PI / 2 - head;
+    if (p.estado === "esperando" && p.mov < 1e-3) MOD.parado(m); else { p.fase += Math.min(p.mov, maxPasso) * 4.2; MOD.andar(m, p.fase); }
+    p.mov = 0;
+  });
+  ciclistas.forEach(function (c) {
+    var q = ptAv(c.s, c.off), m = c.mesh, perto = Math.hypot(q[0] - vCam.x, q[1] - vCam.z) < lim + vCam.y; m.visible = perto;
+    if (!perto) { c.mov = 0; return; }
+    m.position.set(q[0], 0.17, q[1]); m.rotation.y = -(q[2] + (c.dir > 0 ? 0 : Math.PI));
+    c.fase += Math.min(c.mov, dtReal * 6) * 1.25; MOD.pedalar(m, c.fase); c.mov = 0;
+  });
+  trabalhadores.forEach(function (w) {
+    if (!w.mesh.visible) return; var a = w.cam.em(w.s); w.mesh.position.set(a.x, ALT_U, a.z); w.mesh.rotation.y = Math.PI / 2 - a.ang;
+    w.fase += Math.min(w.mov, maxPasso) * 4.2; MOD.andar(w.mesh, w.fase); w.mov = 0;
+  });
+}
+
+// =====================================================================  RELÓGIO E LOOP
+S.tAbs = S.t;
+var ultimoMin = -1, ultimoAgendado = {};
+function agendar(tH) {
+  var h = ((tH % 24) + 24) % 24;
+  CAMS.forEach(function (c) {
+    if (c.estado !== "patio" || !c.saidas) return;
+    var t = c.saidas[c.viagem];
+    if (t != null && h >= t && h < 17 && c.soc > 0.45) sairPatio(c);
+  });
+  if (h >= 14 && h < 14.2 && fossa.estado === "fora" && !ultimoAgendado["fossa" + S.dia] && diaSemana() < 5) { ultimoAgendado["fossa" + S.dia] = 1; chamarFossa(); }
+}
+function avancar(dtSeg) {
+  var dtH = dtSeg / 3600;
+  S.t += dtH; S.tAbs += dtH;
+  if (S.t >= 24) { S.t -= 24; S.dia++; zerarDia(); planoDia(); }
+  gerarTrafego(S.t, dtH); gerarEV(dtH); gerarPedestres(dtH);
+  passoIDM(dtSeg); passoPedestres(dtSeg); passoClientes(dtSeg);
+  for (var i = agentes.length - 1; i >= 0; i--) agentes[i].passo(dtSeg);
+  for (var j = timers.length - 1; j >= 0; j--) if (S.tAbs >= timers[j].t) { var fn = timers[j].fn; timers.splice(j, 1); fn(); }
+  veics.forEach(function (v) { if (v.decidir && v.sair && v.s > v.sair.s - 120) { v.decidir(); v.decidir = null; } });
+  CAMS.forEach(function (c) { if (c.estado === "rota") atualizarRota(c); });
+  passoEnergia(dtH);
+  agendar(S.t);
+  var m = Math.floor(S.t * 12);
+  if (m !== ultimoMin) { ultimoMin = m; S.serie.push([S.t, S.chp, S.fv, S.carga_eletro, S.carga_frota, S.carga_planta, S.rede]); }
+}
+function irPara(h) {
+  /* avança rápido até a hora pedida (passos grandes, sem desenhar) */
+  var alvo = h <= S.t ? h + 24 : h, n = 0;
+  while (S.t + (S.t < h ? 0 : 0) < 1e9 && n < 200000) {
+    var restante = (alvo - S.t - (S.t > alvo ? 24 : 0));
+    if (restante <= 0) break;
+    var d = Math.min(1.0, restante * 3600);
+    var antesDia = S.dia; avancar(d); n++;
+    if (S.dia !== antesDia) alvo -= 24;
+  }
+  posicionarTudo();
+}
+
+// =====================================================================  DESENHO (posições, luz do dia, efeitos)
+function posicionarTudo() {
+  veics.forEach(function (v) {
+    var p = posAv(v); v.mesh.position.set(p.x, 0.08, p.z); v.mesh.rotation.y = -p.ang; v.mesh.visible = true;
+    luzesFreio(v.mesh, (v.acc || 0) < -0.9 || v.vel < 0.5);
+    if (v.agente) v.agente.y = 0.08;
+  });
+}
+var corNoite = new THREE.Color("#0b1a2b"), corDia = new THREE.Color("#a9d3f5"), corAurora = new THREE.Color("#f0a868"), tmpC = new THREE.Color();
+function luzDoDia() {
+  var h = ((S.t % 24) + 24) % 24, nasc = 5.1, por = 18.5;
+  var el = Math.sin(Math.PI * (h - nasc) / (por - nasc));           // >0 de dia
+  var dia = clamp(el * 3 + 0.15, 0, 1), aurora = clamp(1 - Math.abs(el) * 4, 0, 1) * (h > 4 && h < 20 ? 1 : 0);
+  tmpC.copy(corNoite).lerp(corDia, dia); tmpC.lerp(corAurora, aurora * 0.45);
+  scene.background.copy(tmpC); scene.fog.color.copy(tmpC);
+  sol.intensity = 0.05 + 1.9 * dia; hemi.intensity = 0.1 + 0.22 * dia; hemi.color.setHSL(0.6, 0.5 - 0.3 * dia, 0.6 + 0.3 * dia);
+  /* céu físico: posição do sol pela hora (azimute leste → oeste) */
+  var elev = Math.asin(clamp(el, -1, 1)) * 0.85, azS = Math.PI * (h - 12) / 12;
+  var sv = new THREE.Vector3(Math.sin(azS) * Math.cos(elev), Math.sin(elev), 0.35 * Math.cos(elev)).normalize();
+  ceu.material.uniforms.sunPosition.value.copy(sv);
+  renderer.toneMappingExposure = 0.45 + 0.27 * dia;
+  NOITE = clamp(1 - dia, 0, 1);
+  MOD.M.farol.emissiveIntensity = 0.25 + NOITE * 3;
+  if (casasMat) casasMat.emissiveIntensity = clamp(NOITE * 1.4 - 0.3, 0, 1) * (h > 23 || h < 5 ? 0.3 : 1) * 1.1;
+  var envI = 0.12 + 0.3 * dia; if (Math.abs(envI - (luzDoDia.env || 0)) > 0.02) { luzDoDia.env = envI; MOD.mats.forEach(function (m) { m.envMapIntensity = envI; }); }
+  sol.color.setHSL(0.1, 0.6, 0.6 + 0.35 * dia);
+  var az = Math.PI * (h - 12) / 12, alt = Math.max(0.15, el);
+  var cx = controls.target.x, cz = controls.target.z;
+  sol.position.set(cx + sv.x * 800, Math.max(60, sv.y * 800), cz + sv.z * 800 + 120); sol.target.position.set(cx, 0, cz);
+  var noite = 1 - dia;
+  if (noite > 0.4) postesLuz.material.color.setHSL(0.11, 0.9, 0.35 + 0.45 * noite); else postesLuz.material.color.set("#8a8c86");
+  halos.userData.m.opacity = 0.65 * clamp(noite * 1.4 - 0.2, 0, 1);
+  if (estr.cobLuz) estr.cobLuz.material.opacity = 0.9 * clamp(noite * 1.5 - 0.2, 0, 1);
+  var ab = lojaAberta() ? 1 : 0;
+  LOJA.luz.material.opacity = ab * (0.35 + 0.6 * noite); LOJA.placaM.emissiveIntensity = 0.15 + 1.4 * noite * (ab ? 1 : 0.2); LOJA.totemM.emissiveIntensity = 0.12 + 1.2 * noite; LOJA.gel.emissiveIntensity = ab ? 0.25 + 0.8 * noite : 0.05;
+  LOJA.atendente.visible = !!ab;
+}
+var relogioReal = 0;
+function efeitos(dtReal) {
+  relogioReal += dtReal;
+  if (estr.domo) { var k = 0.55 + 0.45 * S.gas; estr.domo.scale.set(1, k, 1); }
+  ["dig1_ag", "dig2_ag"].forEach(function (k) { if (estr[k]) estr[k].rotation.y += dtReal * 1.5 * Math.min(S.vel, 60) / 10; });
+  chama.visible = S.flare; if (S.flare) { chama.scale.set(1 + 0.15 * Math.sin(relogioReal * 20), 1 + 0.25 * Math.sin(relogioReal * 13), 1); }
+  /* fumaça do CHP */
+  if (estr.chamine) {
+    var cp = estr.chamine.position, liga = S.chp > 1;
+    fumaca.forEach(function (f) {
+      f.userData.t += dtReal * 0.25; if (f.userData.t > 1) f.userData.t -= 1;
+      var t = f.userData.t; f.visible = liga; f.position.set(cp.x + t * 6, cp.y + 2 + t * 12, cp.z + t * 2); var s = 1.5 + t * 6; f.scale.set(s, s, s); f.material.opacity = 0.5 * (1 - t);
+    });
+  }
+  /* porta do galpão */
+  if (portaGalpao) {
+    /* porta de enrolar: sobe e some no alto do vão quando há caminhão descarregando */
+    var ab = galpao.ocup ? 1 : 0; portaGalpao.userData.ab = (portaGalpao.userData.ab || 0) + (ab - (portaGalpao.userData.ab || 0)) * Math.min(1, dtReal * 3);
+    var k = portaGalpao.userData.ab; portaGalpao.scale.y = 1 - 0.92 * k; portaGalpao.position.y = portaGalpao.userData.y0 + 3 * 0.92 * k;
+  }
+  /* pulsos de energia usina → eletroposto: velocidade ∝ potência enviada */
+  var pot = Math.max(0, S.carga_eletro), n = 12;
+  for (var i = 0; i < n; i++) {
+    var f = ((relogioReal * (0.05 + pot / 400) + i / n) % 1), a = CABO.em(f * CABO.L);
+    dummy.position.set(a.x, ALT_U + 0.6, a.z); var esc = pot > 0.5 ? 1 : 0.001; dummy.scale.set(esc, esc, esc); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); pulsos.setMatrixAt(i, dummy.matrix);
+  }
+  pulsos.instanceMatrix.needsUpdate = true;
+  /* LEDs */
+  VAGAS.forEach(function (q) { q.led.material.color.set(q.ev && q.ev.estado === "carregando" ? (Math.sin(relogioReal * 4) > 0 ? "#2ad18f" : "#178a5c") : q.ev || q.reservada ? "#f2b705" : "#1baf7a"); });
+  SLOTS.forEach(function (s, i) { var c = CAMS[i]; s.led.material.color.set(c.estado === "patio" ? (c.soc < 0.999 ? (Math.sin(relogioReal * 4) > 0 ? "#6aa9ff" : "#3a6fb5") : "#1baf7a") : "#555"); });
+  /* giroflex dos caminhões em movimento e cabo de recarga no eletroposto */
+  CAMS.forEach(function (c) { var g = c.mesh.userData.giroflex; if (g) g.visible = c.estado !== "patio" && c.estado !== "rota" && Math.sin(relogioReal * 9) > 0; });
+  VAGAS.forEach(function (q) {
+    var e = q.ev, on = e && e.estado === "carregando" && e.mesh; q.cabo.visible = !!on; if (!on) return;
+    var a = new THREE.Vector3(q.base[0], ALT_E + 1.0, q.base[1]), b = e.mesh.position.clone(); b.y = ALT_E + 0.8;
+    var d = new THREE.Vector3().subVectors(b, a), L = d.length(); b.addScaledVector(d, -1.8 / L); d.subVectors(b, a); L = d.length();
+    q.cabo.position.copy(a).addScaledVector(d, 0.5); q.cabo.scale.set(1, L, 1); q.cabo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  });
+  /* carga visível dos caminhões */
+}
+
+// =====================================================================  RÓTULOS
+var rotDiv = $("#rotulos"), mostrarRot = true, rotulos = [];
+/* rótulo com haste apontando para o topo do objeto; prioridade 1 sempre, 2 até 650 m, 3 até 320 m */
+function rotulo(txt, ancora, op) {
+  op = op || {};
+  var d = document.createElement("div"); d.className = "rot " + (op.classe || "") + (op.pri === 1 ? " p1" : "");
+  var t = document.createElement("span"); t.textContent = txt; d.appendChild(t);
+  var h = document.createElement("i"); h.className = "haste"; if (!op.semHaste) d.appendChild(h);
+  if (op.cor) d.style.setProperty("--cg", op.cor);
+  rotDiv.appendChild(d);
+  var r = { el: d, txt: t, haste: op.semHaste ? null : h, haste0: op.haste0 || 22, ancora: ancora, obj: op.obj || null, dy: op.dy || 0, pri: op.pri || 2, alcance: op.alcance || (op.pri === 1 ? 1e9 : op.pri === 3 ? 280 : 400), w: 0, h: 0 };
+  rotulos.push(r); return r;
+}
+function topoDe(obj, extra) {
+  var b = new THREE.Box3().setFromObject(obj), c = new THREE.Vector3(); b.getCenter(c);
+  return new THREE.Vector3(c.x, b.max.y + (extra || 0), c.z);
+}
+function centro(anel) { var c = circInfo(anel); return new THREE.Vector3(c.x, 0, c.z); }
+var COR_GR = { Apoio: "#b9b4a8", Eletroposto: "#4a8fd8", Processo: "#3f8a68", Digestato: "#c19a6b", Biogás: "#e6a422", Ambiental: "#5fae7c", Energia: "#9b8af0", Água: "#3aa4b8" };
+var NOME_CURTO = { portaria: "Portaria e balança", adm: "Administração e laboratório", patio: "Pátio de recarga da frota", dig1: "Biodigestor 1", dig2: "Biodigestor 2",
+  equal: "Tanque de equalização", tdig: "Tanque de digestato", gas: "Gasômetro 400 m³", recep: "Galpão de recepção · FV 480 kWp", sep: "Separação sólido-líquido",
+  biof: "Biofiltro + lavador ácido", comp: "Compostagem · FV 240 kWp", dess: "Dessulfurização", seca: "Secagem e carvão ativado", chp: "Motogerador CHP 100 kWe",
+  ete: "Tratamento do excedente", bacia: "Bacia de contenção", res: "Reservatórios de água", cob: "Carregadores 5 × 22 kW", apoioE: "Loja de conveniência", se: "Subestação + BESS 500 kWh" };
+var R_FIX = [];
+function montarRotulos() {
+  R_FIX.push(rotulo("Usina de biogás · 10 t/d", (function () { var p = F(FU, 60, 50); return new THREE.Vector3(p[0], ALT_U + 1, p[1]); })(), { pri: 1, cor: "#2f7d61", haste0: 70 }));
+  R_FIX.push(rotulo("Eletroposto 30 × 40 m", (function () { var p = F(FE, 15, 20); return new THREE.Vector3(p[0], ALT_E + 0.5, p[1]); })(), { pri: 1, cor: "#4a8fd8", haste0: 60 }));
+  R_FIX.push(rotulo("Av. João XXIII", (function () { var a = AV.em(SJ0 + 260); return new THREE.Vector3(a.x, 2, a.z); })(), { pri: 1, cor: "#9aa1a8" }));
+  DM.estU.concat(DM.estE).forEach(function (e) {
+    var k = chaveEst(e.nome), nome = NOME_CURTO[k]; if (!nome || !e.mesh) return;
+    var anc = k === "bacia" || k === "patio" ? (function () { var c = centro(e.anel); c.y = ALT_U + 0.5; return c; })()
+      : k === "apoioE" ? (function () { var p = pLoja(7.5, 32.5); return new THREE.Vector3(p[0], ALT_E + 4.4, p[1]); })() : topoDe(e.mesh, 0.4);
+    R_FIX.push(rotulo(nome, anc, { pri: /dig1|recep|comp|gas|chp|cob|apoioE|se/.test(k) ? 2 : 3, cor: COR_GR[e.grupo] }));
+  });
+  R_FIX.push(rotulo("Flare", new THREE.Vector3(flareP.xy[0], ALT_U + 11.5, flareP.xy[1]), { pri: 3, cor: "#e6a422" }));
+  var ac = new Caminho(DM.acesso), m = ac.em(ac.L * 0.55);
+  R_FIX.push(rotulo("Acesso de serviço (10 m)", new THREE.Vector3(m.x, 0.5, m.z), { pri: 2, cor: "#9aa1a8" }));
+  var cm = CABO.em(CABO.L * 0.5);
+  R_FIX.push(rotulo("Cabo MT 13,8 kV (usina → eletroposto)", new THREE.Vector3(cm.x, 1.2, cm.z), { pri: 3, cor: "#9b8af0" }));
+  var sm = ptAv(S_CW - 5, 8.9); R_FIX.push(rotulo("Semáforo + faixa de pedestres", new THREE.Vector3(sm[0], 4.6, sm[1]), { pri: 3, cor: "#f2b705" }));
+  PONTOS.forEach(function (pt) { var q = ptAv(pt.s, pt.dir > 0 ? 12.6 : -10.3); R_FIX.push(rotulo("Ponto de ônibus", new THREE.Vector3(q[0], 3, q[1]), { pri: 3, cor: "#1f5ea8" })); });
+  var cv = ptAv(SJ0 + 90, 9.5); R_FIX.push(rotulo("Ciclovia", new THREE.Vector3(cv[0], 0.3, cv[1]), { pri: 3, cor: "#b8473b" }));
+}
+var R_CAM = CAMS.map(function (c) { return rotulo(c.id, null, { obj: c.mesh, dy: 4.6, pri: 0, alcance: 1e9, classe: "cam", cor: "#fff" }); });
+R_CAM.forEach(function (r, i) { r.el.style.background = CAMS[i].cor; });
+var vtmp = new THREE.Vector3();
+var ordemRot = null;
+function desenharRotulos() {
+  var w = innerWidth, h = innerHeight, ocupados = [], cam = camera.position;
+  /* prioridade primeiro; dentro dela, os mais próximos da câmera ganham o lugar */
+  rotulos.forEach(function (r) { var p = r.obj ? r.obj.position : r.ancora; r.dc = p ? cam.distanceTo(p) : 0; });
+  ordemRot = rotulos.slice().sort(function (a, b) { return a.pri - b.pri || a.dc - b.dc; });
+  ordemRot.forEach(function (r) {
+    var vis = mostrarRot, p = r.ancora;
+    if (r.obj) { vis = vis && r.obj.visible !== false; vtmp.copy(r.obj.position); vtmp.y += r.dy; }
+    else if (p) vtmp.copy(p);
+    var dist = cam.distanceTo(vtmp);
+    if (vis && dist > r.alcance) vis = false;
+    if (vis) { vtmp.project(camera); vis = vtmp.z < 1 && vtmp.x > -1.05 && vtmp.x < 1.05 && vtmp.y > -1.05 && vtmp.y < 1.05; }
+    if (!vis) { if (r.el.style.display !== "none") r.el.style.display = "none"; return; }
+    if (r.el.style.display === "none" || !r.w) { r.el.style.display = ""; r.w = r.el.offsetWidth; r.h = r.el.offsetHeight; }
+    var x = (vtmp.x + 1) / 2 * w, y = (1 - vtmp.y) / 2 * h;
+    /* sobe a haste até achar espaço livre; se não couber, esconde (exceto prioridade 0/1) */
+    var haste = r.haste ? r.haste0 : 0, ok = false, ret;
+    for (var k = 0; k < 6; k++) {
+      ret = { l: x - r.w / 2 - 3, r: x + r.w / 2 + 3, t: y - haste - r.h - 2, b: y - haste + 2 };
+      ok = !ocupados.some(function (o) { return ret.l < o.r && ret.r > o.l && ret.t < o.b && ret.b > o.t; });
+      if (ok || !r.haste) break; haste += r.h + 4;
+    }
+    if (!ok && r.pri > 1) { r.el.style.display = "none"; r.w = 0; return; }
+    ocupados.push(ret);
+    r.el.style.transform = "translate(" + (x - r.w / 2).toFixed(1) + "px," + (y - haste - r.h).toFixed(1) + "px)";
+    if (r.haste) r.haste.style.height = haste + "px";
+  });
+}
+
+// =====================================================================  CÂMERAS
+var camAlvo = null, seguir = null, camAtual = "geral";
+var CU = centro(DM.loteU), CE = centro(DM.loteE);
+var CAMS_PRE = {
+  geral: { p: [CU.x + 330, 300, CU.z + 260], t: [CU.x - 10, 0, CU.z - 120] },
+  usina: { p: [CU.x + 120, 95, CU.z + 120], t: [CU.x, 0, CU.z] },
+  eletro: (function () { var a = F(FE, -17, 4), b = F(FE, 10, 21); return { p: [a[0], 11, a[1]], t: [b[0], 1, b[1]] }; })(),
+  avenida: { p: [CE.x - 140, 45, CE.z - 70], t: [CE.x + 40, 0, CE.z - 10] },
+  cruz: (function () { var a = ptAv(S_CW - 30, 26), b = ptAv(S_CW + 6, 2); return { p: [a[0], 15, a[1]], t: [b[0], 0, b[1]] }; })()
+};
+function irCamera(k) {
+  camAtual = k; seguir = null;
+  document.querySelectorAll("#cams [data-cam]").forEach(function (b) { b.classList.toggle("ativo", b.dataset.cam === k); });
+  if (k === "seguir") {
+    var idx = seguirIdx = (typeof seguirIdx === "number" ? (seguirIdx + 1) % CAMS.length : 0);
+    seguir = CAMS[idx]; aviso("Seguindo " + seguir.id + " (" + seguir.st.nome + "). Toque de novo para o próximo.");
+    return;
+  }
+  var pre = CAMS_PRE[k], t = new THREE.Vector3().fromArray(pre.t), p = new THREE.Vector3().fromArray(pre.p);
+  /* tela em pé: afasta a câmera para caber a mesma área na largura */
+  var asp = innerWidth / innerHeight; if (asp < 1.2) p.sub(t).multiplyScalar(Math.min(2.2, 1.25 / asp)).add(t);
+  camAlvo = { p: p, t: t, k: 0, p0: camera.position.clone(), t0: controls.target.clone() };
+}
+var seguirIdx = null;
+function atualizarCamera(dt) {
+  if (camAlvo) {
+    camAlvo.k += dt / 1.3; var k = Math.min(1, camAlvo.k), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    camera.position.lerpVectors(camAlvo.p0, camAlvo.p, e); controls.target.lerpVectors(camAlvo.t0, camAlvo.t, e);
+    if (k >= 1) camAlvo = null;
+  }
+  if (seguir) {
+    if (seguir.estado === "rota") { aviso(seguir.id + " está em rota no " + seguir.st.nome + " – veja a aba Coleta."); var cp = CAMS_PRE.usina; controls.target.lerp(new THREE.Vector3().fromArray(cp.t), 0.05); }
+    else { var p = seguir.mesh.position, d = new THREE.Vector3().subVectors(camera.position, controls.target); controls.target.lerp(p, 0.15); var alvoCam = new THREE.Vector3().copy(controls.target).add(d.setLength(Math.min(d.length(), 70))); camera.position.lerp(alvoCam, 0.08); }
+  }
+}
+var avisoT = 0;
+function aviso(txt) { var a = $("#aviso"); a.textContent = txt; a.style.display = "block"; avisoT = 3.5; }
+
+// =====================================================================  PAINEL
+var abaAtual = "resumo", conteudo = $("#conteudo");
+function kpi(r, v, u, m) { return "<div class='kpi'><div class='r'>" + r + "</div><div class='v'>" + v + "<span class='u'>" + (u || "") + "</span></div>" + (m ? "<div class='m'>" + m + "</div>" : "") + "</div>"; }
+function statusTxt(c) {
+  if (c.estado === "rota") { var r = c.rota; return "Em rota · parada " + c.paradasFeitas + "/" + r.lista.length + (c.prox ? " · próxima: " + c.prox[0] : "") + " · volta ~" + hhmm(r.fim); }
+  return c.txt;
+}
+function construirPainel() {
+  var H = S.hoje, h = "";
+  if (abaAtual === "resumo") {
+    var autoss = H.chp + H.fv > 0 ? (H.eletro + H.frota + H.planta) / (H.chp + H.fv) : 0;
+    h += "<h3>Hoje até " + hhmm(S.t) + "</h3><div class='kpis'>" +
+      kpi("Resíduo recebido", fmt(H.kg / 1000, 2), " t", H.viagens + " descargas · meta 7,3–10 t/d") +
+      kpi("Biogás produzido", fmt(H.bio), " Nm³", "≈ 45 Nm³/h (1.080 Nm³/d)") +
+      kpi("Energia CHP", fmt(H.chp), " kWh", "agora " + fmt(S.chp) + " kW") +
+      kpi("Energia solar FV", fmt(H.fv), " kWh", "agora " + fmt(S.fv) + " kW") +
+      kpi("Recargas públicas", fmt(H.recargas), "", fmt(H.eletro) + " kWh · " + H.desist + " desistências") +
+      kpi("Frota elétrica", fmt(H.frota), " kWh", fmt(H.km) + " km rodados") +
+      kpi("Exportado à rede", fmt(H.exp), " kWh", "importado " + fmt(H.imp) + " kWh") +
+      kpi("CO₂e evitado", fmt(H.kg / 1000 * P.co2_t_por_t, 2), " t", "aterro evitado + energia") + "</div>" +
+      "<h3>Agora</h3><div class='kpis'>" +
+      kpi("Gasômetro", fmt(S.gas * 100), " %", fmt(S.gas * P.gas_m3) + " de 400 m³" + (S.flare ? " · <b style='color:#ff9a2e'>flare aceso</b>" : "")) +
+      kpi("Bateria (BESS)", fmt(S.bess * 100), " %", (S.bess_p >= 0 ? "carregando " : "descarregando ") + fmt(Math.abs(S.bess_p)) + " kW") +
+      kpi("Vagas ocupadas", VAGAS.filter(function (q) { return q.ev; }).length + "/5", "", FILA.filter(function (f) { return f.ev; }).length + " na fila") +
+      kpi("Veículos na avenida", veics.length, "", "tráfego " + FLUXO_H[Math.floor(S.t)] + " veíc/h/sentido") + "</div>" +
+      "<h3>Caminhões</h3>" + CAMS.map(linhaCam).join("");
+  } else if (abaAtual === "coleta") {
+    h += "<h3>Rotas dos 4 setores (paradas reais do inventário)</h3><canvas id='mini' class='graf' width='640' height='560'></canvas>" +
+      "<div class='leg'>" + CAMS.map(function (c) { return "<span style='--c:" + c.cor + "'>" + c.id + " · " + c.st.nome.split(" – ")[1] + "</span>"; }).join("") + "</div>" +
+      "<h3>Situação</h3>" + CAMS.map(linhaCam).join("") +
+      "<p class='nota'>Cada caminhão elétrico 3/4 (" + fmt(P.cam_cap_kg / 1000, 1) + " t, bateria " + P.cam_bat + " kWh) atende um setor. Setores 1 e 2 fazem 2 viagens por dia; 3 e 4, uma. Entre as viagens o caminhão recarrega no pátio (DC 40 kW). Sábado: 1 viagem; domingo: sem coleta.</p>";
+  } else if (abaAtual === "eletro") {
+    h += "<h3>Vagas de recarga (AC 22 kW)</h3><div class='vagas'>" + VAGAS.map(function (q) {
+      var e = q.ev, txt = !e ? (q.reservada ? "manobrando" : "livre") : e.estado === "carregando" ? fmt(e.entregue, 1) + "/" + fmt(e.necessidade, 0) + " kWh" : e.estado;
+      return "<div class='vaga " + (e ? "ocup" : "") + "'><b>V" + (q.i + 1) + "</b>" + txt + (e && e.estado === "carregando" ? "<div class='barra'><i style='width:" + (e.entregue / e.necessidade * 100) + "%'></i></div>" : "") + "</div>";
+    }).join("") + "</div><div class='kpis' style='margin-top:8px'>" +
+      kpi("Recargas hoje", fmt(S.hoje.recargas), "", fmt(S.hoje.eletro) + " kWh entregues") +
+      kpi("Espera média", fmt(S.hoje.nEspera ? S.hoje.espera / S.hoje.nEspera : 0, 1), " min", FILA.filter(function (f) { return f.ev; }).length + " na fila agora") +
+      kpi("Desistências", fmt(S.hoje.desist), "", "eletroposto lotado") +
+      kpi("Potência agora", fmt(S.carga_eletro), " kW", "máx. 110 kW (5 × 22)") + "</div>" +
+      "<h3>Loja de conveniência " + (lojaAberta() ? "(aberta até 23h)" : "(fechada · abre às 6h)") + "</h3><div class='kpis'>" +
+      kpi("Pessoas na loja agora", clientes.filter(function (c) { return c.pose !== "anda"; }).length, "", LOJA.fila.length + " na fila do caixa") +
+      kpi("Atendimentos hoje", fmt(LOJA.hoje), "", fmt(LOJA.motoristas) + " motoristas · " + fmt(LOJA.avulsos) + " da calçada") +
+      kpi("Vendas estimadas", "R$ " + fmt(LOJA.vendas), "", "ticket médio ilustrativo") +
+      kpi("Mesas ocupadas", LOJA.mesas.filter(function (m) { return m.ocup; }).length + "/" + LOJA.mesas.length, "", "quem espera a recarga") + "</div>" +
+      "<h3>Chegadas esperadas por hora</h3><canvas id='gcheg' class='graf' width='640' height='200'></canvas>" +
+      "<p class='nota'>Chegadas de veículos elétricos são aleatórias (processo de Poisson) com picos no almoço e no fim da tarde. Cada recarga leva de 10 a 34 kWh. Com as 5 vagas e as 3 posições de fila ocupadas, o motorista segue pela avenida.</p>";
+  } else if (abaAtual === "energia") {
+    var max = 450, bar = function (t, v, cor) { return "<div class='t'>" + t + "</div><div>" + fmt(v) + " kW</div><div class='bar'><i style='width:" + clamp(Math.abs(v) / max * 100, 0, 100) + "%;background:" + cor + "'></i></div>"; };
+    h += "<h3>Fontes</h3><div class='fluxo'>" + bar("CHP a biogás tratado (100 kWe)", S.chp, "#e6a422") + bar("Solar FV nos telhados (720 kWp)", S.fv, "#f2d34a") + bar("Bateria (descarga)", Math.max(0, -S.bess_p), "#7e6bd6") + bar("Rede (importação)", Math.max(0, -S.rede), "#9aa1a8") + "</div>" +
+      "<h3>Usos</h3><div class='fluxo'>" + bar("Eletroposto público", S.carga_eletro, "#1baf7a") + bar("Recarga da frota de coleta", S.carga_frota, "#2a78d6") + bar("Consumo da usina", S.carga_planta, "#b9b4a8") + bar("Bateria (carga)", Math.max(0, S.bess_p), "#7e6bd6") + bar("Rede (exportação)", Math.max(0, S.rede), "#5fae7c") + "</div>" +
+      "<h3>Potência ao longo do dia</h3><canvas id='gpot' class='graf' width='640' height='300'></canvas>" +
+      "<div class='leg'><span style='--c:#e6a422'>CHP</span><span style='--c:#f2d34a'>FV</span><span style='--c:#1baf7a'>Eletroposto</span><span style='--c:#2a78d6'>Frota</span><span style='--c:#b9b4a8'>Usina</span><span style='--c:#5fae7c'>Rede (±)</span></div>" +
+      "<div class='kpis' style='margin-top:8px'>" + kpi("Gasômetro", fmt(S.gas * 100), " %", "CHP segue o nível; flare acima de 97 %") + kpi("BESS 500 kWh", fmt(S.bess * 100), " %", "250 kW") + "</div>";
+  } else {
+    h += "<h3>O que a maquete mostra</h3><p class='nota'>Um dia típico de operação, com o relógio acelerado: coleta pelos 4 caminhões elétricos, pesagem e descarga no galpão fechado, recarga da frota no pátio, produção de biogás, gasômetro, CHP, solar nos telhados, bateria e recargas públicas no eletroposto, junto com o tráfego da Av. João XXIII.</p>" +
+      "<h3>Dados do projeto</h3><p class='nota'>Lotes, estruturas, acesso de serviço (10 m), cabo MT, avenida, quadras residenciais e canais vêm do simulador (área adotada). As paradas da coleta são os " + DM.setores.reduce(function (a, s) { return a + s.paradas.length; }, 0) + " geradores do inventário, na ordem do circuito de cada setor.</p>" +
+      "<p class='nota'>Valores: 10 t/d de capacidade (7,3 t/d inventariadas), biogás 1.080 Nm³/d, gasômetro 400 m³, CHP 100 kWe (~94 kW médios), solar FV 720 kWp (~2.880 kWh/d), BESS 500 kWh / 250 kW, 5 carregadores AC 22 kW, 4 caminhões elétricos 3/4 com 180 kWh e 1,05 kWh/km, velocidade média em rota de 22 km/h e 1,2 min por parada.</p>" +
+      "<h3>Simplificações</h3><p class='nota'>O tráfego da avenida usa o modelo de seguimento IDM (o mesmo princípio dos micro-simuladores como o Vissim), com fluxos horários ilustrativos e entradas/saídas por aceitação de brecha. As chegadas ao eletroposto, a nebulosidade e as cargas de cada viagem são aleatórias. Os caminhões saem da cena pela avenida e o percurso no setor é mostrado no minimapa da aba Coleta. É uma maquete didática, não um estudo de tráfego.</p>" +
+      "<h3>Comandos</h3><p class='nota'>Arraste para girar, use dois dedos ou a roda do mouse para aproximar, e botão direito (ou dois dedos) para mover. Toque numa estrutura para ver o que ela faz.</p>";
+  }
+  conteudo.innerHTML = h;
+  if (abaAtual === "coleta") desenharMini();
+  if (abaAtual === "energia") desenharPot();
+  if (abaAtual === "eletro") desenharCheg();
+}
+function linhaCam(c) {
+  var cap = c.kg / P.cam_cap_kg * 100;
+  return "<div class='linha-cam'><div class='id' style='background:" + c.cor + "'>" + c.id + "</div><div><b>" + c.st.nome.split(" – ")[1] + "</b><small>" + statusTxt(c) + "</small>" +
+    "<div class='barra' title='Bateria'><i style='width:" + (c.soc * 100) + "%;background:" + (c.soc < 0.3 ? "#e34948" : "#2a78d6") + "'></i></div></div>" +
+    "<div style='text-align:right;font-variant-numeric:tabular-nums'><b>" + fmt(c.soc * 100) + " %</b><small>" + fmt(c.kg) + " kg</small></div></div>";
+}
+function ctxCanvas(id) { var c = document.getElementById(id); if (!c) return null; var g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); return { c: c, g: g }; }
+function desenharMini() {
+  var o = ctxCanvas("mini"); if (!o) return; var g = o.g, W = o.c.width, H = o.c.height;
+  var xs = [0], zs = [0]; DM.setores.forEach(function (s) { s.paradas.forEach(function (p) { xs.push(p[1]); zs.push(p[2]); }); });
+  var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), z0 = Math.min.apply(0, zs), z1 = Math.max.apply(0, zs);
+  var esc = Math.min((W - 30) / (x1 - x0), (H - 30) / (z1 - z0)), ox = (W - (x1 - x0) * esc) / 2, oz = (H - (z1 - z0) * esc) / 2;
+  var X = function (x) { return ox + (x - x0) * esc; }, Z = function (z) { return oz + (z - z0) * esc; };
+  DM.setores.forEach(function (s, i) {
+    g.strokeStyle = COR_SET[i] + "55"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(0), Z(0));
+    s.paradas.forEach(function (p) { g.lineTo(X(p[1]), Z(p[2])); }); g.lineTo(X(0), Z(0)); g.stroke();
+    s.paradas.forEach(function (p) { g.fillStyle = COR_SET[i]; g.beginPath(); g.arc(X(p[1]), Z(p[2]), 2.2, 0, 7); g.fill(); });
+  });
+  CAMS.forEach(function (c) {
+    if (c.estado !== "rota" || !c.rota) return;
+    var r = c.rota, feitas = r.lista.slice(0, c.paradasFeitas);
+    g.strokeStyle = c.cor; g.lineWidth = 3; g.beginPath(); g.moveTo(X(0), Z(0)); feitas.forEach(function (p) { g.lineTo(X(p[1]), Z(p[2])); }); g.stroke();
+    var u = feitas.length ? feitas[feitas.length - 1] : [0, 0, 0], px = feitas.length ? X(u[1]) : X(0), pz = feitas.length ? Z(u[2]) : Z(0);
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(px, pz, 9, 0, 7); g.fill(); g.fillStyle = c.cor; g.beginPath(); g.arc(px, pz, 7, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = "bold 9px system-ui"; g.textAlign = "center"; g.fillText(c.id, px, pz + 3);
+  });
+  g.fillStyle = "#fff"; g.fillRect(X(0) - 6, Z(0) - 6, 12, 12); g.fillStyle = "#1f5c47"; g.fillRect(X(0) - 4, Z(0) - 4, 8, 8);
+  g.fillStyle = "#dfe9e4"; g.font = "12px system-ui"; g.textAlign = "left"; g.fillText("■ usina", X(0) + 9, Z(0) + 4);
+  g.fillStyle = "#b9c7c0"; g.fillText("N ↑ · 2 km", 10, H - 10); g.fillRect(80, H - 14, 2000 * esc, 3);
+}
+function eixosGraf(g, W, H, ymin, ymax, rotY) {
+  g.strokeStyle = "rgba(255,255,255,.12)"; g.fillStyle = "#b9c7c0"; g.font = "11px system-ui"; g.lineWidth = 1;
+  for (var h = 0; h <= 24; h += 6) { var x = 34 + (W - 44) * h / 24; g.beginPath(); g.moveTo(x, 8); g.lineTo(x, H - 20); g.stroke(); g.textAlign = "center"; g.fillText(h + "h", x, H - 6); }
+  var n = 4; for (var i = 0; i <= n; i++) { var v = ymin + (ymax - ymin) * i / n, y = H - 20 - (H - 28) * i / n; g.beginPath(); g.moveTo(34, y); g.lineTo(W - 10, y); g.stroke(); g.textAlign = "right"; g.fillText(fmt(v) + (rotY || ""), 30, y + 4); }
+  return { X: function (t) { return 34 + (W - 44) * t / 24; }, Y: function (v) { return H - 20 - (H - 28) * (v - ymin) / (ymax - ymin); } };
+}
+function desenharPot() {
+  var o = ctxCanvas("gpot"); if (!o) return; var g = o.g, W = o.c.width, H = o.c.height, A = eixosGraf(g, W, H, -200, 500);
+  var cores = [null, "#e6a422", "#f2d34a", "#1baf7a", "#2a78d6", "#b9b4a8", "#5fae7c"];
+  [1, 2, 3, 4, 5, 6].forEach(function (k) {
+    g.strokeStyle = cores[k]; g.lineWidth = k <= 2 ? 2.4 : 1.6; g.beginPath();
+    S.serie.forEach(function (p, i) { var x = A.X(p[0]), y = A.Y(p[k]); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+  });
+  g.strokeStyle = "rgba(255,255,255,.5)"; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(A.X(S.t), 8); g.lineTo(A.X(S.t), H - 20); g.stroke(); g.setLineDash([]);
+}
+function desenharCheg() {
+  var o = ctxCanvas("gcheg"); if (!o) return; var g = o.g, W = o.c.width, H = o.c.height, A = eixosGraf(g, W, H, 0, 6);
+  CHEG_EV.forEach(function (v, h) { g.fillStyle = Math.floor(S.t) === h ? "#2ad18f" : "rgba(27,175,122,.55)"; var x = A.X(h) + 2, w = (W - 44) / 24 - 4; g.fillRect(x, A.Y(v), w, A.Y(0) - A.Y(v)); });
+}
+document.querySelectorAll("#painel .abas button").forEach(function (b) { b.onclick = function () { abaAtual = b.dataset.aba; document.querySelectorAll("#painel .abas button").forEach(function (x) { x.classList.toggle("ativo", x === b); }); construirPainel(); if ($("#painel").classList.contains("fechado")) alternarPainel(); }; });
+function alternarPainel() { var p = $("#painel"), f = p.classList.toggle("fechado"); document.body.classList.toggle("painel-fechado", f); $("#bt-painel").textContent = f ? "▴" : "▾"; $("#bt-painel").setAttribute("aria-expanded", f ? "false" : "true"); setTimeout(redimensionar, 300); }
+$("#bt-painel").onclick = alternarPainel;
+document.addEventListener("transitionend", function (e) { if (e.target.id === "painel" || e.target.id === "cams") redimensionar(); });
+
+// =====================================================================  CONTROLES
+$("#bt-play").onclick = function () { S.pausado = !S.pausado; this.textContent = S.pausado ? "▶" : "❚❚"; this.setAttribute("aria-label", S.pausado ? "Continuar" : "Pausar"); };
+document.querySelectorAll("[data-vel]").forEach(function (b) { b.onclick = function () { S.vel = +b.dataset.vel; document.querySelectorAll("[data-vel]").forEach(function (x) { x.classList.toggle("ativo", x === b); }); }; });
+document.querySelectorAll("[data-hora]").forEach(function (b) { b.onclick = function () { aviso("Avançando até " + hhmm(+b.dataset.hora) + "…"); setTimeout(function () { irPara(+b.dataset.hora); construirPainel(); }, 30); }; });
+document.querySelectorAll("[data-cam]").forEach(function (b) { b.onclick = function () { irCamera(b.dataset.cam); }; });
+$("#bt-rot").onclick = function () { mostrarRot = !mostrarRot; this.classList.toggle("ativo", mostrarRot); };
+$("#bt-sombra").onclick = function () { var on = !renderer.shadowMap.enabled; renderer.shadowMap.enabled = on; sol.castShadow = on; this.classList.toggle("ativo", on); scene.traverse(function (o) { if (o.material) o.material.needsUpdate = true; }); };
+controls.addEventListener("start", function () { camAlvo = null; if (seguir) { seguir = null; document.querySelectorAll("#cams [data-cam]").forEach(function (b) { b.classList.remove("ativo"); }); } });
+
+/* clique/toque em estrutura → ficha */
+var ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), toqueIni = null;
+canvas.addEventListener("pointerdown", function (e) { toqueIni = [e.clientX, e.clientY, performance.now()]; });
+canvas.addEventListener("pointerup", function (e) {
+  if (!toqueIni || Math.hypot(e.clientX - toqueIni[0], e.clientY - toqueIni[1]) > 6 || performance.now() - toqueIni[2] > 450) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mouse, camera);
+  var alvoCam = CAMS.filter(function (c) { return c.mesh.visible; }).map(function (c) { return c.mesh; });
+  var hitC = ray.intersectObjects(alvoCam, true)[0];
+  if (hitC) { var c = CAMS.filter(function (x) { var o = hitC.object; while (o && o !== x.mesh) o = o.parent; return o === x.mesh; })[0]; if (c) { fichaCam(c, e); return; } }
+  var hit = ray.intersectObjects(clicaveis, false)[0];
+  if (!hit) { $("#popup").style.display = "none"; return; }
+  ficha(hit.object.userData.est, e);
+});
+function posPopup(e) { var p = $("#popup"); p.style.display = "block"; var w = p.offsetWidth, h = p.offsetHeight; p.style.left = clamp(e.clientX + 12, 8, innerWidth - w - 8) + "px"; p.style.top = clamp(e.clientY - h / 2, 70, innerHeight - h - 8) + "px"; }
+var fichaAtual = null;
+function ficha(est, e) { fichaAtual = { est: est }; atualizarFicha(); posPopup(e); }
+function fichaCam(c, e) { fichaAtual = { cam: c }; atualizarFicha(); posPopup(e); }
+function atualizarFicha() {
+  if (!fichaAtual || $("#popup").style.display === "none" && !fichaAtual.novo) { }
+  var f = fichaAtual; if (!f) return; var h = "";
+  if (f.cam) { var c = f.cam; h = "<h4>" + c.id + " · caminhão elétrico de coleta</h4><p><b>" + c.st.nome + "</b></p><p>" + statusTxt(c) + "</p><p>Bateria " + fmt(c.soc * 100) + " % · carga " + fmt(c.kg) + " kg · " + fmt(c.kmDia) + " km hoje</p>"; }
+  else {
+    var est = f.est, k = chaveEst(est.nome), vivo = "";
+    if (k === "gas") vivo = "Nível agora: " + fmt(S.gas * 100) + " % (" + fmt(S.gas * P.gas_m3) + " m³)" + (S.flare ? " · flare aceso" : "");
+    else if (k === "chp") vivo = "Potência agora: " + fmt(S.chp) + " kW · consumo " + fmt(S.chp * P.nm3_por_kwh, 1) + " Nm³/h";
+    else if (k === "recep") vivo = (galpao.ocup ? "Descarregando agora: " + galpao.ocup.id : "Sem descarga agora") + " · recebido hoje " + fmt(S.hoje.kg / 1000, 2) + " t · FV " + fmt(S.fv * 2 / 3) + " kW";
+    else if (k === "comp") vivo = "FV no telhado: " + fmt(S.fv / 3) + " kW agora";
+    else if (k === "cob") vivo = VAGAS.filter(function (q) { return q.ev; }).length + " de 5 vagas ocupadas · " + fmt(S.carga_eletro) + " kW";
+    else if (k === "apoioE") vivo = (lojaAberta() ? "Aberta" : "Fechada (abre às 6h)") + " · " + clientes.filter(function (c) { return c.pose !== "anda"; }).length + " pessoas agora · " + LOJA.fila.length + " no caixa · " + fmt(LOJA.hoje) + " atendimentos hoje";
+    else if (k === "se") vivo = "BESS " + fmt(S.bess * 100) + " % · rede " + (S.rede >= 0 ? "exportando " : "importando ") + fmt(Math.abs(S.rede)) + " kW";
+    else if (k === "patio") vivo = CAMS.filter(function (c) { return c.estado === "patio"; }).length + " caminhões no pátio · " + fmt(S.carga_frota) + " kW";
+    else if (/dig/.test(k)) vivo = "Mistura contínua, 37 °C · produção total " + fmt(P.bio_nm3_h * (1 + 0.04 * Math.sin(S.t * 0.7)), 1) + " Nm³/h";
+    h = "<h4>" + est.nome + "</h4>" + (est.desc ? "<p>" + est.desc + "</p>" : "") + (vivo ? "<p><b>" + vivo + "</b></p>" : "");
+  }
+  $("#popup-c").innerHTML = h;
+}
+$("#popup .x").onclick = function () { $("#popup").style.display = "none"; fichaAtual = null; };
+
+// =====================================================================  LAÇO PRINCIPAL
+function redimensionar() {
+  var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  /* centraliza a cena na parte da tela que não fica coberta pelo painel e pela barra superior */
+  var pn = $("#painel").getBoundingClientRect(), tb = $("#topo").getBoundingClientRect(), fechado = $("#painel").classList.contains("fechado");
+  var topo = tb.bottom, baixo = h, esq = 0, dir = w;
+  if (w <= 900) { baixo = $("#cams").getBoundingClientRect().top; } else if (!fechado) dir = pn.left;
+  var sx = w / 2 - (esq + dir) / 2, sy = h / 2 - (topo + baixo) / 2;
+  var FW = w + 2 * Math.abs(sx), FH = h + 2 * Math.abs(sy);
+  /* o quadro virtual é maior que a tela: abre o ângulo na mesma proporção para não dar zoom */
+  camera.fov = 2 * Math.atan(Math.tan(FOV_BASE * Math.PI / 360) * FH / h) * 180 / Math.PI;
+  camera.aspect = FW / FH;
+  if (Math.abs(sx) > 1 || Math.abs(sy) > 1) camera.setViewOffset(FW, FH, sx > 0 ? 2 * sx : 0, sy > 0 ? 2 * sy : 0, w, h);
+  else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", redimensionar);
+var tPainel = 0, ultimo = performance.now();
+function quadro(agora) {
+  var dtReal = Math.min(0.1, (agora - ultimo) / 1000); ultimo = agora;
+  if (!S.pausado) {
+    var dtSim = dtReal * S.vel, passos = Math.ceil(dtSim / 0.5), d = dtSim / passos;
+    for (var i = 0; i < passos; i++) avancar(d);
+  }
+  posicionarTudo();
+  efeitos(dtReal); desenharPessoas(dtReal); desenharClientes(dtReal); atualizarSemaforos();
+  luzDoDia();
+  atualizarCamera(dtReal);
+  controls.update();
+  renderer.render(scene, camera);
+  desenharRotulos();
+  R_CAM.forEach(function (r, i) { var c = CAMS[i], t = c.id + " " + fmt(c.soc * 100) + "%"; if (r.txt.textContent !== t) { r.txt.textContent = t; r.w = 0; } });
+  $("#relogio").textContent = hhmm(S.t);
+  $("#dia").textContent = "dia " + (S.dia + 1) + " · " + NOMES_DIA[diaSemana()];
+  tPainel -= dtReal; if (tPainel <= 0) { tPainel = 0.5; construirPainelSeVisivel(); if (fichaAtual && $("#popup").style.display === "block") atualizarFicha(); }
+  if (avisoT > 0) { avisoT -= dtReal; if (avisoT <= 0) $("#aviso").style.display = "none"; }
+  requestAnimationFrame(quadro);
+}
+function construirPainelSeVisivel() {
+  /* evita refazer o HTML enquanto o usuário rola o painel: só os canvas e os números mudam */
+  var sc = conteudo.scrollTop; construirPainel(); conteudo.scrollTop = sc;
+}
+/* início: avança até 05:45 com o tráfego já formado */
+redimensionar();
+montarRotulos();
+irPara(5.75);
+var ini = CAMS_PRE.geral; camera.position.fromArray(ini.p); controls.target.fromArray(ini.t);
+if (innerWidth / innerHeight < 1.2) camera.position.sub(controls.target).multiplyScalar(Math.min(2.2, 1.25 * innerHeight / innerWidth)).add(controls.target);
+construirPainel();
+$("#carregando").style.display = "none";
+requestAnimationFrame(quadro);
+window.__MAQ = { evrot: function () { var alvo = -Math.atan2(-FE.v[1], -FE.v[0]); return VAGAS.map(function (q) { return q.ev ? [q.ev.estado, +(q.ev.mesh.rotation.y - alvo).toFixed(2), q.ev.ag && q.ev.ag.re] : null; }); }, clientes: function () { return clientes.map(function (c) { return [c.tipo, c.pose, Math.round(c.s || 0), c.cam ? Math.round(c.cam.L) : 0]; }); }, avancarN: function (n) { for (var i = 0; i < n; i++) avancar(0.5); posicionarTudo(); }, colisoes: function () { var n = 0, ex = [];
+  agentes.forEach(function (ag) { var p = ag.mesh.position, pr = AV.projetar(p.x, p.z); if (pr.d > 9) return;
+    veics.forEach(function (v) { var q = v.mesh.position, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < (ag.L + v.L) / 2 - 1.2 && d < 4.5) { n++; if (ex.length < 4) ex.push([v.tipo, ag.L, Math.round(d * 10) / 10]); } }); });
+  return { n: n, ex: ex, zonas: [ZONAS.usina.ocup, ZONAS.eletro.ocup] }; }, diag: function () { var r = {}; Object.keys(filasAv).forEach(function (k) { var f = filasAv[k].slice().sort(function (a, b) { return b.s - a.s; }); var par = f.filter(function (v) { return v.vel < 0.5; }); r[k] = { n: f.length, parados: par.length, lider: par.length ? [par[0].tipo, Math.round(par[0].dir > 0 ? par[0].s : AV.L - par[0].s), !!par[0].sair, par[0].sair && par[0].sair.parar, !!par[0].ponto, par[0].ponto && par[0].ponto.feito] : null }; }); r.SJ = Math.round(SJ0); r.SCW = Math.round(S_CW); r.L = Math.round(AV.L); r.SE = Math.round(SE); return r; }, porta: function () { return [portaGalpao.position.y, portaGalpao.userData.y0, !!galpao.ocup]; }, S: S, CAMS: CAMS, VAGAS: VAGAS, veics: veics, agentes: agentes, irPara: irPara, avancar: avancar, irCamera: irCamera, renderer: renderer };
+})();
+</script>
+</body>
+</html>
