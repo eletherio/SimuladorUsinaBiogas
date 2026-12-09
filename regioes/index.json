@@ -1,0 +1,13 @@
+{
+ "_descricao": "Regiões disponíveis no simulador. Abra index.html?regiao=<id>.",
+ "padrao": "santa-cruz",
+ "regioes": [
+  {
+   "id": "santa-cruz",
+   "nome": "Santa Cruz / Itaguaí",
+   "uf": "RJ",
+   "municipio": "Rio de Janeiro",
+   "pasta": "regioes/santa-cruz/"
+  }
+ ]
+}

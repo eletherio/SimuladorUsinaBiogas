@@ -19,15 +19,22 @@ Também pode ser publicado diretamente pelo **GitHub Pages** (Settings → Pages
 ## Estrutura
 
 ```
-index.html              Aplicação completa (HTML + CSS + JS)
-dados.json              Dados do projeto: área, parâmetros técnicos, eixo do canal etc.
-rotas_viarias.json      Rotas viárias usadas na análise de acesso
-base/
-  sentinel2_regiao.jpg  Imagem Sentinel-2 da região
-  ortofoto/{z}/{x}/{y}.webp  Tiles de ortofoto (zoom 12 a 16)
+index.html              Motor de cálculo e interface (HTML + CSS + JS)
+regioes/
+  index.json            Lista de regiões disponíveis
+  santa-cruz/           Pacote da região de Santa Cruz / Itaguaí (padrão)
+    regiao.json         Identidade, fuso UTM, mapa e parâmetros locais
+    dados.json          Área, geradores, lotes, vias, grade multicritério, eixo do canal etc.
+    rotas_viarias.json  Rotas viárias usadas na análise de acesso
+    base/               Sentinel-2 e ortofoto (zoom 12 a 16) da região
 maquete/                Modelos e texturas da maquete 3D (Three.js)
 audio/                  Narração da apresentação guiada
+docs/generico/          Plano e registro da versão para qualquer região
 ```
+
+## Regiões
+
+Tudo o que é próprio do local fica num pacote em `regioes/<id>/`. Abra outra região com `index.html?regiao=<id>`. Sem o parâmetro, abre Santa Cruz. O formato do pacote está descrito em [docs/generico/fase-0.md](docs/generico/fase-0.md).
 
 ## Áudio da apresentação
 
