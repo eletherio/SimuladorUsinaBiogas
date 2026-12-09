@@ -26,12 +26,12 @@ base/
   sentinel2_regiao.jpg  Imagem Sentinel-2 da região
   ortofoto/{z}/{x}/{y}.webp  Tiles de ortofoto (zoom 12 a 16)
 maquete/                Modelos e texturas da maquete 3D (Three.js)
-audio/                  Narrações (não incluídas, ver abaixo)
+audio/                  Narração da apresentação guiada
 ```
 
-## Arquivos de áudio
+## Áudio da apresentação
 
-As narrações `audio/narracao.mp3`, `audio/narracao2.mp3` e `audio/narracao3.mp3` (7 a 9 MB cada) **não estão neste repositório**, porque excedem o limite de download da ferramenta usada na exportação. Para ativar a narração, copie esses três arquivos para a pasta `audio/`. Sem eles, o simulador funciona normalmente, apenas sem áudio.
+A apresentação guiada (botão **🎧 Ouvir**) usa a narração `audio/narracao3.mp3`, já incluída. As narrações antigas (`narracao.mp3` e `narracao2.mp3`) não são usadas pelo simulador e não estão no repositório.
 
 ## Autoria
 
