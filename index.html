@@ -2139,7 +2139,7 @@ window.DADOS = d;
       }
     });
     var apt = new Uint8Array(NCEL), cont = new Float32Array(NCEL), area = {};
-    var cel_ha = (GR.dx * 111320 * Math.cos(-22.92 * Math.PI / 180)) * (GR.dy * 110574) / 1e4;
+    var cel_ha = (GR.dx * 111320 * Math.cos((GR.lat_ref != null ? GR.lat_ref : -22.92) * Math.PI / 180)) * (GR.dy * 110574) / 1e4;
     for (var i = 0; i < NCEL; i++) {
       if (fora[i] === 255) { apt[i] = 255; continue; }
       cont[i] = sw ? soma[i] / sw : 0;
@@ -2178,7 +2178,7 @@ window.DADOS = d;
   /* Busca dos 3 melhores lotes (janela alinhada à grade, tamanho do lote da usina) – como no 03_multicriterio. */
   function melhoresLotes(S, cm, w, h) {
     var A = aptidao(S, cm), nc = GR.nc, nr = GR.nr;
-    var LX = Math.max(1, Math.round(w / (GR.dx * 111320 * Math.cos(-22.92 * Math.PI / 180)))), LY = Math.max(1, Math.round(h / (GR.dy * 110574)));
+    var LX = Math.max(1, Math.round(w / (GR.dx * 111320 * Math.cos((GR.lat_ref != null ? GR.lat_ref : -22.92) * Math.PI / 180)))), LY = Math.max(1, Math.round(h / (GR.dy * 110574)));
     var I = new Float64Array((nr + 1) * (nc + 1)), V = new Float64Array((nr + 1) * (nc + 1));
     for (var r = 0; r < nr; r++) for (var c = 0; c < nc; c++) {
       var i = r * nc + c, ok = A.apt[i] > 0 && A.apt[i] !== 255;

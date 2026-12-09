@@ -37,7 +37,7 @@ docs/generico/          Plano e registro da versão para qualquer região
 
 Tudo o que é próprio do local fica num pacote em `regioes/<id>/`. Abra outra região com `index.html?regiao=<id>`. Sem o parâmetro, abre Santa Cruz. O formato do pacote está descrito em [docs/generico/fase-0.md](docs/generico/fase-0.md).
 
-Para estudar outro terreno, use o seletor de região no topo → **＋ Criar nova região…**. O assistente desenha o terreno, a via, os lotes e os geradores no mapa e salva a região no navegador; o pacote pode ser baixado e importado em outro computador. Detalhes em [docs/generico/fase-1.md](docs/generico/fase-1.md).
+Para estudar outro terreno, use o seletor de região no topo → **＋ Criar nova região…**. O assistente desenha o terreno, a via, os lotes e os geradores no mapa e salva a região no navegador; o pacote pode ser baixado e importado em outro computador. Detalhes em [docs/generico/fase-1.md](docs/generico/fase-1.md). Depois de desenhar o terreno, o assistente busca sozinho vias, casas, rios, rede elétrica, geradores, relevo e clima em bases abertas (OpenStreetMap, Copernicus DEM, ERA5) – ver [docs/generico/fase-2.md](docs/generico/fase-2.md).
 
 ## Áudio da apresentação
 
