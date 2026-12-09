@@ -1,6 +1,8 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* aba Documentos */
 .docs-aba { max-width: 1100px; }
+body.regiao-generica #lk-maquete, body.regiao-generica #bt-tour { display: none !important; }
+#sel-regiao { max-width: 230px; }
 .docs-autores { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; margin: 10px 0 4px; }
 .docs-autores h4 { margin: 0 0 6px; font-size: 13px; color: var(--marca); }
 .docs-nome { display: flex; gap: 6px; margin-bottom: 6px; }
@@ -1201,6 +1203,7 @@ body.tour-min #tour { width: 300px; }
   </div>
   <button id="bt-menu" class="bt-menu" aria-expanded="false" aria-controls="topo-acoes">☰ Menu</button>
   <div class="acoes" id="topo-acoes">
+    <select id="sel-regiao" title="Região do estudo: escolha outra ou crie uma nova"></select>
     <select id="sel-cenario" title="Cenários salvos neste navegador"></select>
     <button id="bt-gerenciar" title="Abrir ou apagar os cenários salvos neste navegador">Gerenciar cenários</button>
     <button id="bt-salvar" title="Salvar o cenário atual com um nome">Salvar cenário</button>
@@ -1245,6 +1248,7 @@ body.tour-min #tour { width: 300px; }
 
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="regiao_assistente.js"></script>
 <script>
 /* valores em R$ mil: a partir de R$ 1 milhão mostra "R$ x,xx mi" (evita confundir "mil" com milhão) */
 function RSMI(v, semRs) {
@@ -1256,15 +1260,23 @@ function RSMI(v, semRs) {
 function MI(v) { return v == null || !isFinite(v) ? "–" : (v / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/^-/, "−"); }
 
 window.MODO_ARTEFATO = true;
+/* mapas online (satélite, OSM): liberados no GitHub Pages e em servidor local; no artefato do Claude os tiles externos são bloqueados */
+window.MAPAS_ONLINE = /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 /* Pacote de região: regioes/<id>/regiao.json + dados.json. Escolha com ?regiao=<id> (padrão: santa-cruz).
    O motor de cálculo é o mesmo para todas as regiões; tudo o que é próprio do local vem do pacote. */
-window.REGIAO_PASTA = "regioes/" + ((new URLSearchParams(location.search).get("regiao") || "santa-cruz").replace(/[^a-z0-9-]/g, "") || "santa-cruz") + "/";
-fetch(REGIAO_PASTA + "regiao.json").then(function (r) {
-  if (!r.ok) throw new Error("região não encontrada (" + REGIAO_PASTA + ")");
+window.REGIAO_ID = (new URLSearchParams(location.search).get("regiao") || "santa-cruz").replace(/[^a-z0-9-]/g, "") || "santa-cruz";
+window.REGIAO_PASTA = "regioes/" + REGIAO_ID + "/";
+/* regiões criadas no assistente ficam no navegador (regiao_assistente.js) e começam com "local-" */
+var PACOTE_LOCAL = REGIAO_ID.indexOf("local-") === 0 && window.REGLOCAL ? REGLOCAL.obter(REGIAO_ID) : null;
+(PACOTE_LOCAL ? Promise.resolve(PACOTE_LOCAL.regiao) : fetch(REGIAO_PASTA + "regiao.json").then(function (r) {
+  if (!r.ok) throw new Error(REGIAO_ID.indexOf("local-") === 0 ? "esta região foi criada em outro navegador ou apagada. Importe o pacote dela (.json) pelo seletor de região" : "região não encontrada (" + REGIAO_PASTA + ")");
   return r.json();
-}).then(function (rg) {
-  rg.pasta = REGIAO_PASTA;
-  rg.arquivo = function (nome) { return rg.pasta + ((rg.arquivos && rg.arquivos[nome.replace(/\.json$/, "")]) || nome); };
+})).then(function (rg) {
+  rg = JSON.parse(JSON.stringify(rg));
+  rg.pasta = PACOTE_LOCAL ? "" : REGIAO_PASTA;
+  rg.arquivo = PACOTE_LOCAL
+    ? function (nome) { var k = nome.replace(/\.json$/, ""); return URL.createObjectURL(new Blob([JSON.stringify(k === "dados" ? PACOTE_LOCAL.dados : PACOTE_LOCAL.rotas || { setores: [] })], { type: "application/json" })); }
+    : function (nome) { return rg.pasta + ((rg.arquivos && rg.arquivos[nome.replace(/\.json$/, "")]) || nome); };
   rg.parametros = rg.parametros || {};
   rg.utm = rg.utm || { fuso: 23, hemisferio: "S", rotulo: "UTM 23S" };
   window.REGIAO = rg;
@@ -1275,6 +1287,8 @@ fetch(REGIAO_PASTA + "regiao.json").then(function (r) {
   window.UTM_ROT = rg.utm.rotulo || ("UTM " + rg.utm.fuso + rg.utm.hemisferio);
   var sub = document.getElementById("subtitulo-regiao");
   if (sub) sub.textContent = "Simulador da memória de cálculo · " + rg.nome + " · URB2633 PUC-Rio 2026.2";
+  /* região sem textos de estudo de caso: esconde a apresentação guiada e a maquete (ainda descrevem Santa Cruz) */
+  if (rg.estudo_de_caso === false) document.body.classList.add("regiao-generica");
   return fetch(rg.arquivo("dados.json")).then(function (r) { if (!r.ok) throw new Error("dados da região (HTTP " + r.status + ")"); return r.json(); });
 }).then(function (d) {
 window.DADOS = d;
@@ -1284,8 +1298,10 @@ window.DADOS = d;
    Fórmulas de Krüger (série de 6ª ordem, precisão milimétrica no fuso). */
 (function (root) {
   "use strict";
-  var a = 6378137.0, f = 1 / 298.257222101, k0 = 0.9996, FE = 500000, UTMR = (root.REGIAO && root.REGIAO.utm) || { fuso: 23, hemisferio: "S" },
-    FN = UTMR.hemisferio === "N" ? 0 : 10000000, LON0 = (UTMR.fuso * 6 - 183) * Math.PI / 180;
+  /* GEO_CRIAR(fuso, hemisferio): o assistente de nova região usa o fuso do local escolhido */
+  function criar(fuso, hemisferio) {
+  var a = 6378137.0, f = 1 / 298.257222101, k0 = 0.9996, FE = 500000,
+    FN = hemisferio === "N" ? 0 : 10000000, LON0 = (fuso * 6 - 183) * Math.PI / 180;
   var n = f / (2 - f), n2 = n * n, n3 = n2 * n, n4 = n3 * n;
   var A = a / (1 + n) * (1 + n2 / 4 + n4 / 64);
   var al = [n / 2 - 2 * n2 / 3 + 5 * n3 / 16 + 41 * n4 / 180, 13 * n2 / 48 - 3 * n3 / 5 + 557 * n4 / 1440, 61 * n3 / 240 - 103 * n4 / 140, 49561 * n4 / 161280];
@@ -1414,7 +1430,11 @@ window.DADOS = d;
   var API = { toLatLon: toLatLon, toUTM: toUTM, pip: pip, pipAny: pipAny, segDist: segDist, segInter: segInter, bbox: bbox,
     indexar: indexar, distColecao: distColecao, cruza: cruza, comprimento: comprimento, area: area,
     moldura: moldura, retLocal: retLocal, circLocal: circLocal };
-  if (typeof module !== "undefined" && module.exports) module.exports = API; else root.GEO = API;
+  return API;
+  }
+  var UTMR = (root.REGIAO && root.REGIAO.utm) || { fuso: 23, hemisferio: "S" };
+  root.GEO_CRIAR = criar;
+  if (typeof module !== "undefined" && module.exports) module.exports = criar(UTMR.fuso, UTMR.hemisferio); else root.GEO = criar(UTMR.fuso, UTMR.hemisferio);
 })(window);
 
 /* Motor de cálculo do simulador – porte fiel de 02_Scripts/params_geradores.py + 02_geradores.py,
@@ -2645,7 +2665,7 @@ window.DADOS = d;
       ir("geradores", [["log", "raio_km"]], "A usina está longe do centro de massa: veja os circuitos no mapa e reposicione na aba 1.", "geradores"));
     var circ = R.rot.reduce(function (s, r) { return s + r.circuito_km; }, 0);
     var nCam = R.rot.reduce(function (s, r) { return s + r.caminhoes_3t; }, 0), nVg = R.rot.reduce(function (s, r) { return s + (r.viagens_d || r.caminhoes_3t); }, 0);
-    add("info", "Circuitos diários de coleta (4 setores)", fmt(circ, 1) + " km/d", nCam + " caminhões 3/4 elétricos, " + nVg + " viagens/dia no dia letivo (até " + (S.log.viagens_max || 1) + " por caminhão).");
+    add("info", "Circuitos diários de coleta (" + D.setores.length + (D.setores.length === 1 ? " setor)" : " setores)"), fmt(circ, 1) + " km/d", nCam + " caminhões 3/4 elétricos, " + nVg + " viagens/dia no dia letivo (até " + (S.log.viagens_max || 1) + " por caminhão).");
     var kmMax = Math.max.apply(null, R.rot.map(function (r) { return r.circuito_km; }));
     add(kmMax > S.eco.km_max_cam_dia ? "aviso" : "ok", "Autonomia diária do caminhão elétrico", fmt(kmMax, 0) + " km no maior circuito",
       "Limite adotado: " + fmt(S.eco.km_max_cam_dia, 0) + " km/dia por caminhão (recarga noturna no pátio da usina).",
@@ -2984,10 +3004,10 @@ window.DADOS = d;
       imagem = L.layerGroup(camadas);
     }
     var bases = {};
-    if (!window.MODO_ARTEFATO) { bases["Satélite (Esri)"] = esri; bases["OpenStreetMap"] = osm; bases["Cinza claro (Esri)"] = claro; }
+    if (window.MAPAS_ONLINE) { bases["Satélite (Esri)"] = esri; bases["OpenStreetMap"] = osm; bases["Cinza claro (Esri)"] = claro; }
     if (imagem) bases[BM.rotulo || "Imagem de fundo da região"] = imagem;
     bases["Base vetorial do projeto"] = vetor;
-    var inicial = window.MODO_ARTEFATO ? (imagem || vetor) : esri;
+    var inicial = imagem || (window.MAPAS_ONLINE ? esri : vetor);
     inicial.addTo(map);
     /* fora da imagem embarcada (Sentinel-2), fundo escuro em vez do cinza padrão */
     var fundo = function (b) { map.getContainer().classList.toggle("fundo-escuro", b === imagem || b === esri); };
@@ -3442,7 +3462,7 @@ window.DADOS = d;
         it("rgba(56,163,209,.45)", "Faixa de proteção do canal (APP)") + (R && R.agua && R.agua.fmp_m2 > 1 ? it("#e53935", "Lote dentro da faixa") : "") +
         (S && S.agua && S.agua.fonte === "superficial" ? it("#0e7c9a", "Adutora (tomada d'água → reservatórios)", true) : "") +
         (S && S.agua && S.agua.destino === "corpo" ? it("#8c6d46", "Emissário (ETE → lançamento)", true) : "") +
-        (R && R.terra && R.terra.total > 0.5 && terraLigada ? it(COR_TERRA.vazio, "A adquirir: gleba fora da área oficial") + it(COR_TERRA.ocupado, "A desapropriar: moradias") + (D.cessao ? it("#1565c0", "Imóvel da Aeronáutica (cessão)") : "") + it(COR_TERRA.servidao, "Servidão do cabo MT") : "") +
+        (R && R.terra && R.terra.total > 0.5 && terraLigada ? it(COR_TERRA.vazio, "A adquirir: gleba fora da área oficial") + it(COR_TERRA.ocupado, "A desapropriar: moradias") + (D.cessao && D.cessao.length ? it("#1565c0", "Imóvel da Aeronáutica (cessão)") : "") + it(COR_TERRA.servidao, "Servidão do cabo MT") : "") +
         "<div class='item' style='margin-top:4px;color:#52514e'>● branco: mover · ● amarelo: girar</div>" +
         "<div class='item' style='color:#52514e'>botão direito no mapa: coordenadas e Google Earth</div>";
     } else if (aba === "geradores") {
@@ -6642,7 +6662,7 @@ window.DADOS = d;
       ["1. Estudos", "Caracterização gravimétrica, topografia, sondagens, investigação confirmatória (GAC), estudo hidrológico", "1–6"],
       ["2. Licenças", "LP/LI (INEA), outorga de água, anuências, conexão à distribuidora", "4–12"],
       ["3. Projeto executivo", "Processo, civil, elétrica, segurança, eletroposto", "6–12"], ["4. Obras", "Aterro e fundações, digestores, galpões, purificação, CHP, eletroposto, acesso", "12–22"],
-      ["5. Partida", "Inoculação, carga gradual, comissionamento, LO", "22–26"], ["6. Operação plena", "Coleta nos 4 setores, " + n(R.q, 1) + " t/d; monitoramento GAC semestral", "26+"]], { dir: [0, 0, 1], larg: [22, 64, 14] });
+      ["5. Partida", "Inoculação, carga gradual, comissionamento, LO", "22–26"], ["6. Operação plena", "Coleta " + (DADOS.setores.length === 1 ? "no setor" : "nos " + DADOS.setores.length + " setores") + ", " + n(R.q, 1) + " t/d; monitoramento GAC semestral", "26+"]], { dir: [0, 0, 1], larg: [22, 64, 14] });
 
     // ---------------------------------------------------------------- 17 verificações
     h1("17. Verificações do local (simulador)", true);
@@ -7077,6 +7097,7 @@ window.DADOS = d;
 
   function construir(el) {
     el.innerHTML = "<div class='doc docs-aba'><h2>Documentos do projeto</h2>" +
+      (REGIAO.estudo_de_caso === false ? "<p class='nota' style='border-left:4px solid var(--aviso);padding:6px 10px;background:#fff8ec'><b>Atenção:</b> os números, tabelas e figuras saem do cenário desta região, mas parte do texto corrido do relatório e dos slides ainda descreve o estudo de caso de Santa Cruz (área, acesso, licenciamento, histórico). Revise o texto antes de usar; a adaptação automática é a Fase 4.</p>" : "") +
       "<p class='nota'>Relatório técnico, anexo de memória de cálculo e apresentação, no formato dos modelos do grupo, gerados a partir do cenário atual. Mudou um parâmetro, um lote ou um traçado em outra aba? Os documentos acompanham – números, tabelas, figuras e textos condicionais.</p>" +
       "<div class='docs-autores'><div><h4>Alunos responsáveis</h4><div id='doc-alunos'></div><button class='pequeno secundario' data-add='alunos'>+ aluno</button></div>" +
       "<div><h4>Professores orientadores</h4><div id='doc-profs'></div><button class='pequeno secundario' data-add='profs'>+ professor</button></div></div>" +
@@ -8962,8 +8983,8 @@ window.DADOS = d;
       ["Custo líquido", e.custo_liquido_por_t, re.custo_liquido_por_t, "R$/t", 0]
     ];
     $("#kpis").innerHTML = K.map(function (k) {
-      var dv = k[1] - k[2], mud = Math.abs(dv) > Math.pow(10, -k[4]) / 2;
-      return "<div class='kpi kpi-info' role='button' tabindex='0' data-i='" + K.indexOf(k) + "' title='" + k[0] + " – clique para ver a explicação'><div class='rot'>" + k[0] + "</div><div class='val'>" + fmt(k[1], k[4]) + "<span class='uni'>" + k[3] + "</span></div>" +
+      var dv = k[1] - k[2], mud = isFinite(dv) && Math.abs(dv) > Math.pow(10, -k[4]) / 2;
+      return "<div class='kpi kpi-info' role='button' tabindex='0' data-i='" + K.indexOf(k) + "' title='" + k[0] + " – clique para ver a explicação'><div class='rot'>" + k[0] + "</div><div class='val'>" + (isFinite(k[1]) ? fmt(k[1], k[4]) + "<span class='uni'>" + k[3] : "sem dados<span class='uni'>") + "</span></div>" +
         "<div class='delta'>" + (mud ? (dv > 0 ? "▲ +" : "▼ ") + fmt(dv, k[4]) + " vs. adotado" : "= projeto adotado") + "</div></div>";
     }).join("") + "<div class='kpi kpi-alertas" + (crit ? " alerta" : "") + "' role='button' tabindex='0' title='Clique para ver o caminho sugerido para reduzir os alertas'><div class='rot'>Verificações do local</div><div class='val'>" + alertas + "<span class='uni'>alerta(s)</span></div><div class='delta'>" +
       (crit ? crit + " impeditivo(s) · " : "") + (alertas ? "<u>sugestões</u>" : "aba 1 detalha") + "</div></div>";
@@ -9300,12 +9321,17 @@ window.DADOS = d;
     abaAtual: function () { return aba; }, estado: function () { return { S: S, R: R, REF: REF }; }, estadoAula: estadoAula, sugestoes: function () { PAIN.sugerir(null); }, aplicarRemoto: aplicarRemoto, moverRemoto: moverRemoto };
   if (root.AULA) root.AULA.iniciar();
   if (root.CHAT) root.CHAT.iniciar();
-  if (root.TOUR) root.TOUR.iniciar();
+  if (root.TOUR && REGIAO.estudo_de_caso !== false) root.TOUR.iniciar();
+  if (root.REGLOCAL) { root.REGLOCAL.seletor(); root.REGLOCAL.qualidade(); }
   atualizarListaCenarios();
   abrirAba("implantacao");
 })(window);
 
-}).catch(function (e) { document.querySelector("main").innerHTML = "<p style='padding:20px'>Não foi possível carregar os dados do projeto: " + e.message + "</p>"; });
+}).catch(function (e) {
+  document.querySelector("main").innerHTML = "<p style='padding:20px'>Não foi possível carregar os dados do projeto: " + e.message + ".</p>" +
+    "<p style='padding:0 20px'><a href='?regiao=santa-cruz'>Abrir a região de Santa Cruz</a></p>";
+  if (window.REGLOCAL) REGLOCAL.seletor();
+});
 </script>
 
 </body></html>

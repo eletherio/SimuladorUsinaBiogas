@@ -20,6 +20,7 @@ Também pode ser publicado diretamente pelo **GitHub Pages** (Settings → Pages
 
 ```
 index.html              Motor de cálculo e interface (HTML + CSS + JS)
+regiao_assistente.js    Seletor de região e assistente "Nova região"
 regioes/
   index.json            Lista de regiões disponíveis
   santa-cruz/           Pacote da região de Santa Cruz / Itaguaí (padrão)
@@ -35,6 +36,8 @@ docs/generico/          Plano e registro da versão para qualquer região
 ## Regiões
 
 Tudo o que é próprio do local fica num pacote em `regioes/<id>/`. Abra outra região com `index.html?regiao=<id>`. Sem o parâmetro, abre Santa Cruz. O formato do pacote está descrito em [docs/generico/fase-0.md](docs/generico/fase-0.md).
+
+Para estudar outro terreno, use o seletor de região no topo → **＋ Criar nova região…**. O assistente desenha o terreno, a via, os lotes e os geradores no mapa e salva a região no navegador; o pacote pode ser baixado e importado em outro computador. Detalhes em [docs/generico/fase-1.md](docs/generico/fase-1.md).
 
 ## Áudio da apresentação
 
